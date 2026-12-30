@@ -27,6 +27,8 @@ var exploded_on_tower: bool = false
 enum Marker { NONE, VALID, HOVERED }
 var marker: Marker = Marker.NONE
 var marker_mesh: MeshInstance3D
+# Shown with H or while the pointer is over the piece
+var health_label: Label3D
 
 
 const SPAWN_HEIGHT: int = 10
@@ -69,6 +71,24 @@ func setup_collision_box():
 	# Center the collision shape on the mesh
 	$CollisionShape3D.position = aabb.get_center()
 	
+func show_health(shown: bool) -> void:
+	if not shown:
+		if health_label: health_label.visible = false
+		return
+	if not health_label:
+		health_label = Label3D.new()
+		health_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		health_label.no_depth_test = true
+		health_label.font_size = 64
+		health_label.outline_size = 16
+		health_label.pixel_size = 0.01
+		health_label.position.y = $"MeshInstance3D".mesh.get_aabb().end.y + 0.4
+		add_child(health_label)
+	health_label.text = "%d/%d" % [current_health, max_health]
+	if armor > 0:
+		health_label.text += " +armor"
+	health_label.visible = true
+
 # Walks tile by tile; the enemy counts as being on the last one at once
 func move_along(path: Array[Vector2i]):
 	current_tile = path.back()

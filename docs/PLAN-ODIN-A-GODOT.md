@@ -548,3 +548,8 @@ Cosas que el plan no fijaba. Cámbialas si no te convencen.
 - **Reina nueva: no, se queda la antigua.** No tiene corona; parece un alfil o una torre de discos.
 - **Rey nuevo: no, se queda el antiguo.** No tiene cruz, el remate es plano y el tronco queda torcido; además es casi negro y se pierde sobre el tablero.
 - La malla del peón nuevo se guarda con la escala del `.glb` ya aplicada, como las antiguas.
+
+### Cosas de la tabla que ningún paso recogía
+
+- Vida de los enemigos (2.6): la muestra la pieza bajo el ratón; H la muestra en todas. La niebla la oculta.
+- «CRITICAL!» y «MISS!» (2.7): salen sobre la torre al resolver el medidor del halo.
