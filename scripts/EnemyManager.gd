@@ -219,12 +219,12 @@ func knight_evade(knight: Enemy):
 func try_to_move_enemy(enemy: Enemy):
 	if enemy.is_charging:
 		fire_laser(enemy)
-		await get_tree().create_timer(0.5).timeout
+		await get_tree().create_timer(0.5, false).timeout
 		return
 	if enemy.res.laser_damage > 0 and randf() < laser_chance:
 		enemy.start_charging()
 		show_text(enemy.global_position, "CHARGING!", Color.RED)
-		await get_tree().create_timer(0.3).timeout
+		await get_tree().create_timer(0.3, false).timeout
 		return
 	
 	if enemy.shoring_turns > 0:
@@ -238,7 +238,7 @@ func try_to_move_enemy(enemy: Enemy):
 		var spikes := player_tower.skill_bonus("spikes")
 		if spikes > 0 and enemy.current_health > 0:
 			enemy.take_damage(spikes)
-		await get_tree().create_timer(0.1).timeout
+		await get_tree().create_timer(0.1, false).timeout
 		return
 	
 	# Up to as many tiles as the piece covers; arriving does not let it attack yet
@@ -259,7 +259,7 @@ func try_to_move_enemy(enemy: Enemy):
 	
 	if not path.is_empty():
 		enemy.move_along(path)
-		await get_tree().create_timer(0.1).timeout
+		await get_tree().create_timer(0.1, false).timeout
 
 # Hits the tower from wherever the piece stands
 func fire_laser(enemy: Enemy) -> void:
