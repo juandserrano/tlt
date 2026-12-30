@@ -433,11 +433,11 @@ Cosas que el plan no fijaba. Cámbialas si no te convencen.
 
 ### Paso 2
 
-- El área del cañón se dibuja con hexágonos naranjas semitransparentes. El resaltado anterior no se veía: el material de las casillas ignora el color por instancia.
+- El área del cañón se resalta coloreando las casillas, como antes, ahora las 19.
 - El daño del cañón a la torre es 1, aunque el daño de la carta cambie.
 - Las minas hacen el daño al instante; las explosiones son solo visuales.
 - El halo daña a cada enemigo cuando el anillo llega a él, una sola vez.
-- Tierra y hierba solo se distinguen por las briznas de hierba (los colores de casilla no se ven, por la misma razón). No lo he cambiado.
+- Ojo con Godot 4.7: al importar reescribe `resources/models/tiles/dirt_tile.tres` sin el color por casilla. El tablero queda todo marrón (no se distingue tierra de hierba, ni se ve el área del cañón). Con el archivo del repositorio se ve bien: no subas ese cambio.
 
 ### Paso 3
 
