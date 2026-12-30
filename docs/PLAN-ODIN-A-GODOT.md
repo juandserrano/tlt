@@ -304,7 +304,7 @@ Para todas las pruebas automáticas (nuevas, en `tests/`, con el mismo estilo qu
 - **Prueba automática:** cada variante; probabilidad por ronda; daño exacto del volátil.
 - **A mano:** jugar la ronda 4.
 
-### Paso 10 — Experiencia y nivel (S)
+### Paso 10 — Experiencia y nivel (S) — ✅ Hecho
 - **Notarás:** barra de experiencia y nivel.
 - **Depende de:** paso 5.
 - **Archivos:** `player.gd`, interfaz.
@@ -490,3 +490,9 @@ Cosas que el plan no fijaba. Cámbialas si no te convencen.
 - "BLOCKED" gasta la armadura con cualquier golpe (carta, cañón, minas, halo, foso o explosión).
 - El volátil que ataca quita 5 a la torre, muere y su explosión no vuelve a dañarla (sí a sus vecinos, 2).
 - Matado junto a la torre (a 2 casillas, donde atacan) le quita 2, aunque sea en tu turno. Una explosión puede encadenar otras.
+
+### Paso 10
+
+- Da experiencia cualquier enemigo que muere, también el volátil que explota contra la torre (como en Odin).
+- La experiencia se guarda en centésimas enteras, así los porcentajes se acumulan sin errores de redondeo.
+- Cada nivel ganado da un punto y lo avisa en pantalla («Level N! +1 skill point»). La barra va arriba, en el centro, y muestra el total y la meta del nivel.
