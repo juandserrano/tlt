@@ -1,7 +1,6 @@
 class_name EnemyManager extends Node
 
 @export var player_tower: Player
-@export var audio_stream_player: AudioStreamPlayer
 
 @onready var hex_grid = get_node("/root/Game/World/HexGrid")
 var enemies_in_play: Array[Enemy]
@@ -23,7 +22,6 @@ var king_mesh = preload("res://resources/models/enemies/king_mesh.tres")
 
 var flying_text_scene = preload("res://scenes/FlyingText.tscn")
 
-const sound_falling_impact = preload("res://resources/sounds/falling_impact.wav")
 
 const SPAWN_RADIUS: int = 12
 const WAVE_SIZE: int = 3
@@ -61,6 +59,7 @@ func _on_enemy_died(enemy: Enemy):
 # A volatile takes its neighbors with it, and hurts the tower if it stood next to it
 func explode(enemy: Enemy) -> void:
 	show_text(enemy.global_position, "BOOM!", Color.ORANGE)
+	Audio.play("impact")
 	enemy.particle_manager.spawn_explosion(enemy.position)
 	# Iterate a copy: the blast can set off other volatiles
 	for other in enemies_in_play.duplicate():
@@ -110,10 +109,7 @@ func spawn_round_wave():
 	GameManager.state = GameManager.GameState.PlayerTurn
 
 func _on_enemy_hit_ground():
-	audio_stream_player.stream = sound_falling_impact
-	var rand_pitch = randf_range(0.8, 1.2)
-	audio_stream_player.pitch_scale = rand_pitch
-	audio_stream_player.play()
+	Audio.play("impact")
 
 const ELITE_FIRST_ROUND: int = 4
 const ELITE_KINDS = [EnemyVariant.Enraged, EnemyVariant.Armored, EnemyVariant.Volatile]
@@ -212,6 +208,7 @@ func is_hidden(enemy: Enemy) -> bool:
 # A dodging knight only moves: nothing may hurt the tower during the player's turn
 func knight_evade(knight: Enemy):
 	show_text(knight.global_position, "Dodged!", Color.SKY_BLUE)
+	Audio.play("dodge")
 	var tile = next_step(knight.current_tile, false, false)
 	if tile != null:
 		knight.move_along([tile] as Array[Vector2i])
@@ -264,6 +261,7 @@ func try_to_move_enemy(enemy: Enemy):
 # Hits the tower from wherever the piece stands
 func fire_laser(enemy: Enemy) -> void:
 	enemy.stop_charging()
+	Audio.play("laser")
 	var impact := player_tower.position + Enemy.LASER_HEIGHT
 	var beam := Enemy.make_beam(enemy.position + Enemy.LASER_HEIGHT, impact, 0.25, Color(1, 0.4, 0.3, 0.9))
 	add_child(beam)
@@ -284,6 +282,7 @@ func keep_shoring(enemy: Enemy) -> void:
 	show_text(enemy.global_position, "Shoring!", Color.LIGHT_GRAY)
 	if enemy.shoring_turns == 0:
 		hex_grid.set_tile_as_moat(enemy.shoring_tile, false)
+		Audio.play("moat")
 
 # The free neighbor closest to the tower, or null if there is none
 func next_step(from: Vector2i, only_closer: bool, may_enter_moat: bool):

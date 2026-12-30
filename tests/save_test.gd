@@ -204,7 +204,7 @@ func run_tests() -> void:
 	check(not save_game.is_on("Sound") and save_game.is_on("Music"), "and is remembered")
 	await push("Continue")
 	await wait_scene("Game")
-	check(AudioServer.is_bus_mute(sound) and gm.audio_stream_player.bus == &"Sound", "the game's sounds use that bus")
+	check(AudioServer.is_bus_mute(sound) and root.get_node("Audio").voices.all(func(v): return v.bus == &"Sound"), "the game's sounds use that bus")
 
 	print("-- retry the round")
 	var at_start := state_of_player()

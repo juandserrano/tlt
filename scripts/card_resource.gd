@@ -24,6 +24,7 @@ func moat():
 		return
 
 	print("Activating Moat...")
+	Audio.play("moat")
 	
 	# Get player position
 	var center_coord = player_tower.current_tile
@@ -160,6 +161,7 @@ func new_fog_cloud():
 	# Six possible places, 7 tiles out in each direction
 	var places = [Vector2i(7, 0), Vector2i(-7, 0), Vector2i(0, 7), Vector2i(0, -7), Vector2i(-7, 7), Vector2i(7, -7)]
 	var random_tile = places.pick_random()
+	Audio.play("fog")
 	var world_pos = hex_grid.axial_to_world(random_tile.x, random_tile.y)
 	
 	# Instantiate fog cloud visual effect at world_pos
