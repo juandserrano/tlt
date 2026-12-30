@@ -482,7 +482,7 @@ Cosas que el plan no fijaba. Cámbialas si no te convencen.
 - F1 datos, F2 siguiente ronda, F3 un punto de habilidad, F4 reiniciar (la P de Odin ya es descartar aquí).
 - F2 solo funciona en tu turno o con la ronda ganada.
 - Los puntos aún no sirven para nada: se gastarán en el árbol (paso 11).
-- Funcionan en el editor y en exportaciones de depuración; una exportación "release" los quita. No he podido hacer una exportación para comprobarlo.
+- Funcionan en el editor y en exportaciones de depuración; una exportación "release" los quita. No se ha comprobado en una exportación (ver la comparación final).
 
 ### Paso 9
 
@@ -553,3 +553,24 @@ Cosas que el plan no fijaba. Cámbialas si no te convencen.
 
 - Vida de los enemigos (2.6): la muestra la pieza bajo el ratón; H la muestra en todas. La niebla la oculta.
 - «CRITICAL!» y «MISS!» (2.7): salen sobre la torre al resolver el medidor del halo.
+
+### Comparación final con la tabla de la sección 2
+
+Lo que sigue faltando o es distinto, y por qué. Lo que no aparece aquí está hecho.
+
+| Cosa | Cómo ha quedado | Por qué |
+|---|---|---|
+| Mando | No hay soporte | D10 |
+| Cámara | La de Godot con zoom de rueda; no se arrastra el tablero con clic derecho | D9 |
+| Opción MSAA en el menú | No está | La tabla dice no portarla |
+| Niebla en el borde y sol que gira | No están | Opcionales en 2.7 |
+| Reina y rey nuevos | Se quedan los antiguos | Los nuevos se ven peor (paso 16) |
+| Entrada y salida de cartas | Robar y rebarajar como en Odin; no vuelan al descarte, se queman | La tabla pide conservar el quemado |
+| Tamaño de la niebla | Tapa a menos de 4,5 de su centro; la tabla cita "radio 7" para Odin | D4: el tamaño se ajusta mirándolo. Pruébalo |
+| Valores de ajuste | Enemigos, cartas, mazos y rondas en `resources/`; habilidades, probabilidad de élite, acciones, experiencia, duración de la niebla y volúmenes están en el código | Portado solo en parte |
+| Trucos | F1 datos, F2 ronda siguiente, F3 un punto respetando requisitos (no 999 sin requisitos), F4 reiniciar; solo en versión de desarrollo | P ya es descartar |
+| Reiniciar con R | Botón "Restart" o "Retry round" | Evitar reinicios sin querer |
+| Texto "Dodge" | "Dodged!" | Ya se usaba así |
+| Partidas | Formato nuevo; no lee las de Odin; no se pueden borrar desde el menú | Formatos distintos; borrar no estaba en Odin ni en el plan |
+
+Comprobado al final: todos los tests; una partida desde el menú con clics reales (rondas 1 y 2 ganadas, salir y continuar; en las rondas 3, 4 y 5 el programa de prueba cayó tres veces en cada una y las saltó con F2); cerrar la ventana con la X en plena partida, con el árbol y con el menú abiertos; y una exportación de depuración para Windows, que arranca en el menú y se cierra con la X. Dentro de la exportación no se ha jugado.
