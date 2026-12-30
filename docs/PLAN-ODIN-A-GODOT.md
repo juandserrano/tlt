@@ -346,7 +346,7 @@ Para todas las pruebas automáticas (nuevas, en `tests/`, con el mismo estilo qu
 - **Prueba automática:** la transición termina y devuelve el control.
 - **A mano:** todo es a ojo.
 
-### Paso 16 — Modelos nuevos de piezas (S)
+### Paso 16 — Modelos nuevos de piezas (S) — ✅ Hecho
 - **Notarás:** peón, reina y rey nuevos.
 - **Depende de:** permiso de la sección 7.
 - **Archivos:** `resources/models/enemies/`.
@@ -398,8 +398,8 @@ Origen: `C:\Users\thor\dev\tlt-2d\assets\`. Destino: `resources/`.
 | `sounds/forest_breath.mp3`, `sounds/iron_at_the_gate.mp3` | Música | 14 | Creados en Suno (enlace dentro del archivo), con tu cuenta como autor. Los derechos dependen del plan de Suno que tenías al crearlos: compruébalo |
 | `textures/skills/*.png` (13) | Iconos del árbol (copiados a `resources/textures/skills/`) | 11 | **Desconocido** |
 | `textures/cursor1.png`, `cursor2.png` (copiados a `resources/textures/cursor/`) | Cursor | 15 | Según el historial, de Gaby: confirma el permiso |
-| `models/enemies/pawn_gaby.glb` | Peón nuevo | 16 | Según su nombre e historial, de Gaby: confirma |
-| `models/enemies/queen2.glb`, `king2.glb` | Reina y rey nuevos | 16 | **Desconocido** (exportados desde Blender) |
+| `models/enemies/pawn_gaby.glb` (copiado; malla en `pawn_gaby_mesh.tres`) | Peón nuevo | 16 | Según su nombre e historial, de Gaby: confirma |
+| `models/enemies/queen2.glb`, `king2.glb` (**no copiados**, ver paso 16) | Reina y rey nuevos | 16 | **Desconocido** (exportados desde Blender) |
 | `fonts/Lato-Regular.ttf` | Letra | 4 | Copiada con su licencia OFL (`resources/fonts/Lato-OFL.txt`, de google/fonts) |
 
 Ya están en Godot y son idénticos: las imágenes de cartas, `falling_impact.wav` y los modelos de peón, caballo, alfil, reina y rey antiguos. Su origen tampoco está documentado.
@@ -540,3 +540,11 @@ Cosas que el plan no fijaba. Cámbialas si no te convencen.
 - Cursor de maza; el punto que hace clic es el centro de la cabeza.
 - Fondo de estrellas con un shader propio; la luz que da al tablero es la del cielo anterior (comparada en píxeles).
 - No se hacen la niebla del borde ni el sol que gira (opcionales en 2.7).
+
+### Paso 16
+
+- Comparados en el juego, de cerca y con la cámara normal (tamaño, orientación, material y caja de clic).
+- **Peón nuevo: sí.** Altura casi igual (1,16 frente a 1,15), de pie y centrado, rojo más vivo que se ve mejor, y 9.600 triángulos en vez de 60.000. Los anillos de élite se siguen distinguiendo.
+- **Reina nueva: no, se queda la antigua.** No tiene corona; parece un alfil o una torre de discos.
+- **Rey nuevo: no, se queda el antiguo.** No tiene cruz, el remate es plano y el tronco queda torcido; además es casi negro y se pierde sobre el tablero.
+- La malla del peón nuevo se guarda con la escala del `.glb` ya aplicada, como las antiguas.
