@@ -247,7 +247,7 @@ Para todas las pruebas automáticas (nuevas, en `tests/`, con el mismo estilo qu
 - **Prueba automática:** `tests/card_attack_test.gd`: acierto, tipo equivocado, caballo con y sin hueco, niebla delante y detrás, cañón cancelado al cambiar de carta, fin de turno, doble uso, turno enemigo.
 - **A mano:** atacar cada tipo varias veces; elegir cañón y arrepentirte; terminar el turno con una carta elegida.
 
-### Paso 2 — Cañón, minas y halo como en Odin (S)
+### Paso 2 — Cañón, minas y halo como en Odin (S) — ✅ Hecho
 - **Notarás:** ningún enemigo se libra del área; cañón según D5.
 - **Depende de:** paso 1.
 - **Archivos:** `card_resource.gd`, `Cannonball.gd`, `hex_grid.gd` (resaltado del área), `Halo.gd`.
@@ -430,3 +430,11 @@ Cosas que el plan no fijaba. Cámbialas si no te convencen.
 - La niebla conserva su tamaño visual (tapa a quien esté a menos de 4,5 de su centro) y aparece en uno de 6 sitios a 7 casillas.
 - Nadie entra en las casillas pegadas a la torre: un caballo que esquiva a su lado se mueve alrededor.
 - Si terminas el turno con una flecha o un disparo en el aire, los enemigos esperan a que impacte.
+
+### Paso 2
+
+- El área del cañón se dibuja con hexágonos naranjas semitransparentes. El resaltado anterior no se veía: el material de las casillas ignora el color por instancia.
+- El daño del cañón a la torre es 1, aunque el daño de la carta cambie.
+- Las minas hacen el daño al instante; las explosiones son solo visuales.
+- El halo daña a cada enemigo cuando el anillo llega a él, una sola vez.
+- Tierra y hierba solo se distinguen por las briznas de hierba (los colores de casilla no se ven, por la misma razón). No lo he cambiado.

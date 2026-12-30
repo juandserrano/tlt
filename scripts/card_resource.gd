@@ -5,6 +5,8 @@ class_name CardResource extends Resource
 @export var melee_damage: int
 @export var is_special: bool = false
 @export var is_autoplay: bool = false
+# Tiles around the target that an area card reaches
+@export var area_radius: int = 0
 
 const HALO_SCENE = preload("res://scenes/Halo.tscn")
 
@@ -95,7 +97,7 @@ func cannonball(target_pos: Vector3):
 		ball.global_position = player_tower.global_position + Vector3(0, 3.5, 0)
 		ball.target_pos = target_pos
 		ball.damage = melee_damage
-		print("Cannonball fired at ", target_pos)
+		ball.radius = area_radius
 		return ball
 	return null
 
@@ -112,9 +114,13 @@ func landmines():
 		print("Missing dependencies for landmines")
 		return
 	
-	print("Triggering landmines...")
+	# Damage first, so ending the turn during the explosions changes nothing.
+	# Iterate a copy: enemies that die leave the list.
+	for enemy in enemy_manager.enemies_in_play.duplicate():
+		if hex_grid.is_dirt(enemy.current_tile):
+			enemy.take_damage(melee_damage)
 	
-	# 1. Spawn explosions on ALL dirt tiles
+	# Explosions on ALL dirt tiles
 	if particle_manager:
 		var dirt_tiles = hex_grid.get_all_dirt_tiles()
 		
@@ -130,16 +136,6 @@ func landmines():
 			# Yield every batch_size iterations
 			if i % batch_size == 0:
 				await tree.process_frame
-	
-	# 2. Damage enemies on dirt tiles
-	var hit_count = 0
-	for enemy in enemy_manager.enemies_in_play:
-		if is_instance_valid(enemy):
-			if hex_grid.is_dirt(enemy.current_tile):
-				enemy.take_damage(melee_damage)
-				hit_count += 1
-	
-	print("Landmines hit ", hit_count, " enemies.")
 
 func new_fog_cloud():
 	var tree = Signals.get_tree()

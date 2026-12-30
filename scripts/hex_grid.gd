@@ -86,8 +86,10 @@ func axial_to_world(q: int, r: int) -> Vector3:
 	return Vector3(x, 0, z)
 
 var tile_indices: Dictionary = {}
-var highlighted_indices: Array[int] = []
-var original_colors: Dictionary = {} # index: Color
+const HIGHLIGHT_HEIGHT: float = 0.07 # just above the tile tops
+var highlight_pool: Array[MeshInstance3D] = []
+var highlight_mesh: CylinderMesh
+var highlighted_count: int = 0
 
 func world_to_axial(pos: Vector3) -> Vector2i:
 	var q = (sqrt(3.0) / 3.0 * pos.x - 1.0 / 3.0 * pos.z) / DEFAULT_TILE_SIZE
@@ -112,38 +114,51 @@ func _hex_round(uq: float, ur: float) -> Vector2i:
 	
 	return Vector2i(int(q), int(r))
 
-func highlight_tiles(center_coord: Vector2i):
+# Every tile within 'radius' steps of the centre, the centre included
+func tiles_in_radius(center: Vector2i, radius: int) -> Array[Vector2i]:
+	var found: Array[Vector2i] = []
+	for q in range(-radius, radius + 1):
+		for r in range(maxi(-radius, -q - radius), mini(radius, -q + radius) + 1):
+			found.append(center + Vector2i(q, r))
+	return found
+
+# The tile material ignores instance colours, so the area is drawn on top
+func highlight_tiles(center_coord: Vector2i, radius: int = 1):
 	clear_highlights()
 	
-	var coords_to_highlight = [center_coord]
-	# Add neighbors
-	var neighbors = [
-		Vector2i(1, 0), Vector2i(1, -1), Vector2i(0, -1),
-		Vector2i(-1, 0), Vector2i(-1, 1), Vector2i(0, 1)
-	]
-	for n in neighbors:
-		coords_to_highlight.append(center_coord + n)
-	
-	for coord in coords_to_highlight:
-		if tile_indices.has(coord):
-			var idx = tile_indices[coord]
-			# Store original color if not already stored (to handle overlapping highlights if we ever have them)
-			# But here we clear first, so it's simple.
-			# Actually we need to recover the color from the multimesh if we don't store it globally.
-			# But we can assume we only highlight once.
-			
-			if not original_colors.has(idx):
-				original_colors[idx] = multimesh.get_instance_color(idx)
-			
-			multimesh.set_instance_color(idx, Color(1, 0.5, 0)) # Highlight color (Orange)
-			highlighted_indices.append(idx)
+	for coord in tiles_in_radius(center_coord, radius):
+		if not tile_indices.has(coord): continue
+		if highlighted_count == highlight_pool.size():
+			highlight_pool.append(_new_highlight())
+		var marker = highlight_pool[highlighted_count]
+		marker.position = axial_to_world(coord.x, coord.y) + Vector3(0, HIGHLIGHT_HEIGHT, 0)
+		marker.visible = true
+		highlighted_count += 1
 
 func clear_highlights():
-	for idx in highlighted_indices:
-		if original_colors.has(idx):
-			multimesh.set_instance_color(idx, original_colors[idx])
-	highlighted_indices.clear()
-	original_colors.clear()
+	for i in highlighted_count:
+		highlight_pool[i].visible = false
+	highlighted_count = 0
+
+func _new_highlight() -> MeshInstance3D:
+	if not highlight_mesh:
+		var material := StandardMaterial3D.new()
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		material.albedo_color = Color(1, 0.55, 0, 0.45)
+		# A six-sided disc has the same outline as a tile
+		highlight_mesh = CylinderMesh.new()
+		highlight_mesh.radial_segments = 6
+		highlight_mesh.rings = 0
+		highlight_mesh.height = 0.01
+		highlight_mesh.top_radius = DEFAULT_TILE_SIZE * 0.95
+		highlight_mesh.bottom_radius = DEFAULT_TILE_SIZE * 0.95
+		highlight_mesh.material = material
+	var marker := MeshInstance3D.new()
+	marker.mesh = highlight_mesh
+	marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(marker)
+	return marker
 
 func is_dirt(coord: Vector2i) -> bool:
 	var val = noise.get_noise_2d(coord.x, coord.y)
