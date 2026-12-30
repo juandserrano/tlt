@@ -297,7 +297,7 @@ Para todas las pruebas automáticas (nuevas, en `tests/`, con el mismo estilo qu
 - **Prueba automática:** no hacen nada en una versión exportada.
 - **A mano:** saltar a la ronda 4.
 
-### Paso 9 — Peones de élite (M)
+### Paso 9 — Peones de élite (M) — ✅ Hecho
 - **Notarás:** desde la ronda 4, peones con anillo de color.
 - **Depende de:** pasos 6 y 8 (D7).
 - **Archivos:** `enemy.gd`, `EnemyManager.gd`, anillo nuevo.
@@ -426,7 +426,7 @@ Cosas que el plan no fijaba. Cámbialas si no te convencen.
 ### Paso 1
 
 - Los textos nuevos van en inglés, como el resto del juego ("Dodged!", "Hidden by fog", "This card only attacks pawns").
-- El enemigo que la carta puede atacar se marca con un anillo amarillo en el suelo; el que está bajo el ratón, con uno blanco más grande.
+- El enemigo que la carta puede atacar se marca con un anillo blanco en el suelo; el que está bajo el ratón, con uno más grande. (Era amarillo; cambiado en el paso 9 para no confundirlo con el peón enfurecido.)
 - La niebla conserva su tamaño visual (tapa a quien esté a menos de 4,5 de su centro) y aparece en uno de 6 sitios a 7 casillas.
 - Nadie entra en las casillas pegadas a la torre: un caballo que esquiva a su lado se mueve alrededor.
 - Si terminas el turno con una flecha o un disparo en el aire, los enemigos esperan a que impacte.
@@ -483,3 +483,10 @@ Cosas que el plan no fijaba. Cámbialas si no te convencen.
 - F2 solo funciona en tu turno o con la ronda ganada.
 - Los puntos aún no sirven para nada: se gastarán en el árbol (paso 11).
 - Funcionan en el editor y en exportaciones de depuración; una exportación "release" los quita. No he podido hacer una exportación para comprobarlo.
+
+### Paso 9
+
+- Anillos: amarillo enfurecido, azul acorazado, rojo volátil.
+- "BLOCKED" gasta la armadura con cualquier golpe (carta, cañón, minas, halo, foso o explosión).
+- El volátil que ataca quita 5 a la torre, muere y su explosión no vuelve a dañarla (sí a sus vecinos, 2).
+- Matado junto a la torre (a 2 casillas, donde atacan) le quita 2, aunque sea en tu turno. Una explosión puede encadenar otras.

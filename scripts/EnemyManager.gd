@@ -7,6 +7,7 @@ class_name EnemyManager extends Node
 var enemies_in_play: Array[Enemy]
 # The round being played, and the enemies (EnemyClass) still to come
 var level: LevelResource
+var round_number: int = 1
 var bag: Array[int] = []
 var opening_wave_pending: bool = false
 # Chance each turn that a piece with a laser stops to charge it
@@ -53,12 +54,26 @@ func _on_enemy_died(enemy: Enemy):
 	if enemies_in_play.has(enemy):
 		enemies_in_play.erase(enemy)
 		enemy.shrink_and_free_enemy()
+		if enemy.variant == EnemyVariant.Volatile:
+			explode(enemy)
+
+# A volatile takes its neighbors with it, and hurts the tower if it stood next to it
+func explode(enemy: Enemy) -> void:
+	show_text(enemy.global_position, "BOOM!", Color.ORANGE)
+	enemy.particle_manager.spawn_explosion(enemy.position)
+	# Iterate a copy: the blast can set off other volatiles
+	for other in enemies_in_play.duplicate():
+		if hex_distance(other.current_tile, enemy.current_tile) == 1:
+			other.take_damage(VOLATILE_BLAST_DAMAGE)
+	if not enemy.exploded_on_tower and hex_distance(enemy.current_tile, player_tower.current_tile) <= TOWER_REACH:
+		player_tower.damage_player(VOLATILE_BLAST_DAMAGE)
 	
 # Empties the board and fills the bag
 func setup_round(number: int) -> void:
 	for enemy in enemies_in_play:
 		enemy.queue_free()
 	enemies_in_play.clear()
+	round_number = number
 	level = LevelResource.for_round(number)
 	bag = level.bag()
 	bag.shuffle()
@@ -87,7 +102,7 @@ func spawn_round_wave():
 	if not wave.is_empty():
 		var tween = create_tween()
 		for kind in wave:
-			tween.tween_callback(spawn_enemy_of_class.bind(kind))
+			tween.tween_callback(spawn_enemy_of_class.bind(kind, roll_variant(kind)))
 			tween.tween_interval(0.2)
 		await tween.finished
 	
@@ -99,7 +114,22 @@ func _on_enemy_hit_ground():
 	audio_stream_player.pitch_scale = rand_pitch
 	audio_stream_player.play()
 
-func spawn_enemy_of_class(enemy_class: EnemyClass) -> void:
+const ELITE_FIRST_ROUND: int = 4
+const ELITE_KINDS = [EnemyVariant.Enraged, EnemyVariant.Armored, EnemyVariant.Volatile]
+const VOLATILE_BLAST_DAMAGE: int = 2
+
+# Share of pawns that arrive as elites: 20% on round 4 and 5% more each round
+func elite_chance(number: int) -> float:
+	if number < ELITE_FIRST_ROUND: return 0.0
+	return minf(0.2 + 0.05 * (number - ELITE_FIRST_ROUND), 1.0)
+
+# Only pawns are ever elites, each kind as likely as the others
+func roll_variant(enemy_class: EnemyClass) -> EnemyVariant:
+	if enemy_class != EnemyClass.Pawn or randf() >= elite_chance(round_number):
+		return EnemyVariant.Standard
+	return ELITE_KINDS.pick_random()
+
+func spawn_enemy_of_class(enemy_class: EnemyClass, variant: EnemyVariant = EnemyVariant.Standard) -> void:
 	var enemy = enemy_scene.instantiate() as Enemy
 	enemy.enemy_class = enemy_class
 	match enemy.enemy_class:
@@ -115,6 +145,7 @@ func spawn_enemy_of_class(enemy_class: EnemyClass) -> void:
 			enemy.res = preload("res://resources/enemies/king.tres")
 	
 	enemies_container.add_child(enemy)
+	enemy.set_variant(variant)
 	var spawn_pos = get_free_spawn_tile()
 	enemies_in_play.append(enemy)
 	enemy.spawn_above_ground(spawn_pos.x, spawn_pos.y)

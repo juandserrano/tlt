@@ -14,8 +14,15 @@ var is_charging: bool = false
 var charge_beam: MeshInstance3D
 var current_health: int
 var evade_probability: float
-# Damage already on its way (arrows in flight)
-var pending_damage: int = 0
+# Hits already on their way (arrows in flight), one entry each
+var incoming_hits: Array[int] = []
+
+# Elite pawns: set with set_variant once the enemy is in the scene
+var variant: EnemyManager.EnemyVariant = EnemyManager.EnemyVariant.Standard
+var armor: int = 0 # whole hits the piece still ignores
+var variant_ring: MeshInstance3D
+# A volatile that blew up against the tower has already done its damage there
+var exploded_on_tower: bool = false
 
 enum Marker { NONE, VALID, HOVERED }
 var marker: Marker = Marker.NONE
@@ -26,6 +33,7 @@ const SPAWN_HEIGHT: int = 10
 
 @onready var grid: HexGrid = $"/root/Game/World/HexGrid"
 @onready var particle_manager: ParticleManager = $"/root/Game/ParticleManager"
+@onready var enemy_manager: EnemyManager = $"/root/Game/EnemyManager"
 
 # Tile-based position tracking
 var current_tile: Vector2i # Stores the axial coordinates (q, r)
@@ -126,37 +134,85 @@ func melee_attack_player():
 	
 	var tween = create_tween()
 	tween.tween_property(self, "position", target_pos, 0.1)
+	if variant == EnemyManager.EnemyVariant.Volatile:
+		exploded_on_tower = true
+		Signals.enemy_attacked_player.emit(self, target_pos, VOLATILE_ATTACK_DAMAGE)
+		die()
+		return
 	Signals.enemy_attacked_player.emit(self, target_pos, attack_damage)
 	tween.tween_property(self, "position", starting_pos, 0.1)
 
 func take_damage(amount: int):
+	if current_health <= 0: return
+	if armor > 0:
+		armor -= 1
+		enemy_manager.show_text(global_position, "BLOCKED", Color.DEEP_SKY_BLUE)
+		_fade_variant_ring()
+		return
 	Signals.enemy_damaged.emit(self, amount)
 	current_health -= amount
 	if current_health <= 0:
-		current_health = 0
-		Signals.enemy_died.emit(self)
+		die()
 
+func die() -> void:
+	current_health = 0
+	Signals.enemy_died.emit(self)
+
+# Will the hits in the air be enough to kill it?
 func is_doomed() -> bool:
-	return current_health - pending_damage <= 0
+	var damage := 0
+	for i in range(armor, incoming_hits.size()):
+		damage += incoming_hits[i]
+	return current_health - damage <= 0
+
+const VOLATILE_ATTACK_DAMAGE: int = 5
+const VARIANT_COLORS = {
+	EnemyManager.EnemyVariant.Enraged: Color(1.0, 0.85, 0.0),
+	EnemyManager.EnemyVariant.Armored: Color(0.1, 0.45, 1.0),
+	EnemyManager.EnemyVariant.Volatile: Color(1.0, 0.1, 0.05),
+}
+
+func set_variant(value: EnemyManager.EnemyVariant) -> void:
+	variant = value
+	if variant == EnemyManager.EnemyVariant.Standard: return
+	if variant == EnemyManager.EnemyVariant.Enraged:
+		moves_per_turn += 1
+	elif variant == EnemyManager.EnemyVariant.Armored:
+		armor = 1
+	# Inside the target marker, so both can be seen at once
+	variant_ring = _make_ring(0.34, 0.48, VARIANT_COLORS[variant])
+	variant_ring.position.y = 0.1
+	add_child(variant_ring)
+
+func _fade_variant_ring() -> void:
+	if variant_ring == null: return
+	var tween := variant_ring.create_tween()
+	tween.tween_property(variant_ring, "transparency", 1.0, 0.5)
+	tween.tween_callback(variant_ring.queue_free)
+	variant_ring = null
+
+func _make_ring(inner: float, outer: float, color: Color) -> MeshInstance3D:
+	var torus := TorusMesh.new()
+	torus.inner_radius = inner
+	torus.outer_radius = outer
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_color = color
+	torus.material = material
+	var ring := MeshInstance3D.new()
+	ring.mesh = torus
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return ring
 
 # Ring on the ground showing that the selected card can hit this enemy
 func set_marker(value: Marker) -> void:
 	if value == marker: return
 	marker = value
 	if marker_mesh == null:
-		var torus := TorusMesh.new()
-		torus.inner_radius = 0.4
-		torus.outer_radius = 0.52
-		var material := StandardMaterial3D.new()
-		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		torus.material = material
-		marker_mesh = MeshInstance3D.new()
-		marker_mesh.mesh = torus
-		marker_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		marker_mesh = _make_ring(0.52, 0.62, Color.WHITE)
 		marker_mesh.position.y = 0.15
 		add_child(marker_mesh)
 	marker_mesh.visible = marker != Marker.NONE
-	marker_mesh.mesh.material.albedo_color = Color.WHITE if marker == Marker.HOVERED else Color(1.0, 0.8, 0.0)
 	marker_mesh.scale = Vector3.ONE * (1.25 if marker == Marker.HOVERED else 1.0)
 
 # Where the laser leaves the piece and where it lands, in board coordinates
