@@ -437,7 +437,7 @@ Cosas que el plan no fijaba. Cámbialas si no te convencen.
 - El daño del cañón a la torre es 1, aunque el daño de la carta cambie.
 - Las minas hacen el daño al instante; las explosiones son solo visuales.
 - El halo daña a cada enemigo cuando el anillo llega a él, una sola vez.
-- Ojo con Godot 4.7: al importar reescribe `resources/models/tiles/dirt_tile.tres` sin el color por casilla. El tablero queda todo marrón (no se distingue tierra de hierba, ni se ve el área del cañón). Con el archivo del repositorio se ve bien: no subas ese cambio.
+- El material de las casillas se crea desde código (`hex_grid.gd`). Antes dependía de un cambio a mano en `dirt_tile.tres`, que Godot regenera desde `basic_ground_tile2.glb` al reimportar (4.7 lo hace al abrir el proyecto) y el tablero quedaba todo marrón. El archivo seguirá apareciendo como modificado al usar 4.7: no hace falta subirlo.
 
 ### Paso 3
 
