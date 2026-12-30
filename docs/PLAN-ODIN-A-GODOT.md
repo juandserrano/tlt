@@ -225,6 +225,8 @@ Odin **también** tiene la esquiva del caballo y los números de daño flotantes
 | **D10** | ¿Mando? | (a) Dejarlo para después. (b) Hacer soporte completo ahora | **(a)**: en Odin no hay nada que portar |
 | **D11** | ¿Cuándo se pueden devolver puntos del árbol? | (a) Siempre (Odin). (b) Solo entre rondas | **(b)**: evita quitar y poner habilidades en mitad del turno |
 
+**D1–D11 aprobadas tal como se recomiendan.**
+
 ---
 
 ## 5. Pasos, en orden
@@ -237,7 +239,7 @@ Para todas las pruebas automáticas (nuevas, en `tests/`, con el mismo estilo qu
 - La ventana sin pantalla mide 64×64: la prueba debe fijar 1920×1080.
 - Godot 4.7 reescribe archivos `.import` al importar el proyecto (es 4.6): no incluir esos cambios en los pull requests.
 
-### Paso 1 — Cartas de ataque fiables (M)
+### Paso 1 — Cartas de ataque fiables (M) — ✅ Hecho
 - **Notarás:** toda carta que no dispara te dice por qué; los objetivos válidos se ven; no se puede jugar fuera de tu turno.
 - **Incluye:** causas 1–7 de la sección 1 y los fallos de turno marcados "Paso 1". La niebla pasa a durar turnos (D4).
 - **Depende de:** nada (D3, D4).
@@ -414,3 +416,17 @@ No copiar: `textures/cards/hq/` (sin usar), `models/other/ring.glb` (sin usar; e
 - No sé cuál de las causas de la sección 1 es la que te ha pasado a ti.
 - Los fallos de Odin marcados "Leído" no se han ejecutado.
 - El origen y las licencias marcados como desconocidos.
+
+---
+
+## 9. Decisiones tomadas al implementar
+
+Cosas que el plan no fijaba. Cámbialas si no te convencen.
+
+### Paso 1
+
+- Los textos nuevos van en inglés, como el resto del juego ("Dodged!", "Hidden by fog", "This card only attacks pawns").
+- El enemigo que la carta puede atacar se marca con un anillo amarillo en el suelo; el que está bajo el ratón, con uno blanco más grande.
+- La niebla conserva su tamaño visual (tapa a quien esté a menos de 4,5 de su centro) y aparece en uno de 6 sitios a 7 casillas.
+- Nadie entra en las casillas pegadas a la torre: un caballo que esquiva a su lado se mueve alrededor.
+- Si terminas el turno con una flecha o un disparo en el aire, los enemigos esperan a que impacte.

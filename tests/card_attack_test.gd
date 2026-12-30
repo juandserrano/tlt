@@ -1,0 +1,231 @@
+extends "res://tests/game_test_base.gd"
+
+# Step 1 of the plan: attack cards always either fire or say why not.
+#   godot --headless --path . -s res://tests/card_attack_test.gd
+
+func add_fog(at: Vector3):
+	var fog = load("res://scenes/FogCloud.tscn").instantiate()
+	game.get_node("World").add_child(fog)
+	fog.global_position = at
+	return fog
+
+func select(card) -> void:
+	await click_card(card)
+
+func run_tests() -> void:
+	print("-- hit")
+	await clear_board()
+	var pawn = await place_enemy(PAWN, 3, 0)
+	var card = await give_card(C_PAWN)
+	await select(card)
+	check(cm.currently_selected_card == card, "click selects the card")
+	await frames(2)
+	check(pawn.marker != 0, "valid target is marked")
+	await click_enemy(pawn)
+	await secs(1.5)
+	check(dead(pawn) and not in_hand(card), "matching card kills the pawn")
+
+	print("-- wrong class")
+	await clear_board()
+	var bishop = await place_enemy(BISHOP, 3, 0)
+	card = await give_card(C_PAWN)
+	await select(card)
+	await frames(2)
+	check(bishop.marker == 0, "wrong class is not marked")
+	await click_enemy(bishop)
+	check(in_hand(card) and bishop.current_health == 2, "wrong class: nothing is spent")
+	check(hud.message_label.text == "This card only attacks pawns", "wrong class: the game says why")
+
+	print("-- enemy in front")
+	await clear_board()
+	pawn = await place_enemy(PAWN, 3, -2)
+	await place_enemy(KING, 2, 0)
+	card = await give_card(C_PAWN)
+	await select(card)
+	var spot := screen_pos(pawn)
+	check(cm.get_enemies_at(spot).size() == 2 and cm.get_enemies_at(spot)[0] != pawn, "set-up: the king is in front of the pawn")
+	await click(spot)
+	await secs(1.5)
+	check(dead(pawn), "the click reaches the pawn behind the king")
+
+	print("-- doomed enemy")
+	await clear_board()
+	pawn = await place_enemy(PAWN, 5, 0)
+	card = await give_card(C_PAWN)
+	var second = await give_card(C_PAWN)
+	await select(card)
+	await click_enemy(pawn)
+	await select(second)
+	await click_enemy(pawn)
+	check(in_hand(second), "a second card is not wasted on an enemy already hit")
+	await secs(1.5)
+
+	print("-- knight dodge")
+	await clear_board()
+	var knight = await place_enemy(KNIGHT, 5, 0)
+	knight.evade_probability = 1.0
+	card = await give_card(C_KNIGHT)
+	await select(card)
+	await click_enemy(knight)
+	await secs(1.5)
+	check(knight.current_tile != Vector2i(5, 0) and knight.current_health == 2 and not in_hand(card), "dodging knight moves and takes no damage")
+	await clear_board()
+	knight = await place_enemy(KNIGHT, 5, 0)
+	knight.evade_probability = 1.0
+	for n in [Vector2i(6, 0), Vector2i(4, 0), Vector2i(5, 1), Vector2i(5, -1), Vector2i(6, -1), Vector2i(4, 1)]:
+		await place_enemy(PAWN, n.x, n.y)
+	card = await give_card(C_KNIGHT)
+	await select(card)
+	card.attack_enemy(knight)
+	var texts := 0
+	await secs(0.8)
+	for child in em.get_children():
+		if child is Label3D and child.text == "Dodged!": texts += 1
+	check(knight.current_tile == Vector2i(5, 0) and texts == 1, "boxed-in knight stays and the dodge is still announced")
+	await secs(1.5)
+
+	print("-- dodge next to the tower")
+	for i in 5:
+		await clear_board()
+		knight = await place_enemy(KNIGHT, 2, 0)
+		knight.evade_probability = 1.0
+		card = await give_card(C_KNIGHT)
+		var hp: int = tower.current_health
+		await select(card)
+		await click_enemy(knight)
+		await secs(1.0)
+		var distance: int = em.hex_distance(knight.current_tile, Vector2i.ZERO)
+		check(tower.current_health == hp and distance == 2, "dodge next to the tower: no damage on your turn, stays outside (try %d)" % i)
+
+	print("-- fog")
+	await clear_board()
+	pawn = await place_enemy(PAWN, 0, 6)
+	var away: Vector3 = (pawn.global_position - cam.global_position)
+	away.y = 0
+	var fog = add_fog(pawn.global_position + away.normalized() * 5.0)
+	card = await give_card(C_PAWN)
+	await select(card)
+	await click_enemy(pawn)
+	await secs(1.0)
+	check(dead(pawn), "fog behind an enemy does not block it")
+	fog.free()
+	await clear_board()
+	pawn = await place_enemy(PAWN, 0, 6)
+	add_fog(pawn.global_position + Vector3(2, 0, 0))
+	card = await give_card(C_PAWN)
+	await select(card)
+	await click_enemy(pawn)
+	await secs(0.5)
+	check(not dead(pawn) and in_hand(card) and hud.message_label.text == "Hidden by fog", "enemy inside fog cannot be targeted and the game says so")
+
+	print("-- fog lasts two turns")
+	await clear_board()
+	var fog_card = await give_card(C_FOG)
+	await end_turn()
+	check(get_nodes_in_group("fog").size() == 1 and not in_hand(fog_card), "fog card plays itself at end of turn")
+	fog = get_nodes_in_group("fog")[0]
+	await secs(30.0)
+	check(get_nodes_in_group("fog").has(fog), "fog does not expire with real time")
+	for c in cm.player_hand.duplicate():
+		cm.remove_card_from_grid(c)
+		c.free()
+	await end_turn()
+	check(get_nodes_in_group("fog").has(fog), "fog still there for the second turn")
+	for c in cm.player_hand.duplicate():
+		cm.remove_card_from_grid(c)
+		c.free()
+	await end_turn()
+	check(not (is_instance_valid(fog) and fog.is_in_group("fog")), "fog gone after two turns")
+
+	print("-- cannonball aim")
+	await clear_board()
+	pawn = await place_enemy(PAWN, 5, 0)
+	var ball = await give_card(C_CANNON)
+	card = await give_card(C_PAWN)
+	await select(ball)
+	await frames(15)
+	await select(card)
+	await click_enemy(pawn)
+	await secs(1.5)
+	check(dead(pawn) and in_hand(ball) and not in_hand(card), "picking another card drops the cannonball aim")
+	await select(ball)
+	await frames(15)
+	await click(Vector2(960, 300), MOUSE_BUTTON_RIGHT)
+	check(cm.targeting_mode_card == null and cm.currently_selected_card == null and not ball.is_selected, "right click cancels aim and selection")
+
+	print("-- end of turn")
+	await clear_board()
+	ball = await give_card(C_CANNON)
+	await select(ball)
+	await end_turn()
+	check(cm.targeting_mode_card == null and cm.currently_selected_card == null and not ball.is_selected, "ending the turn drops the aim")
+	await clear_board()
+	card = await give_card(C_PAWN)
+	await give_card(C_FOG)
+	await select(card)
+	await end_turn()
+	check(cm.currently_selected_card == null and not card.is_selected, "no card looks selected after fog plays")
+	await clear_board()
+	card = await give_card(C_PAWN)
+	await click_card(card, MOUSE_BUTTON_RIGHT)
+	await end_turn()
+	check(cm.cards_for_discard.is_empty() and not card.is_selected_for_discard, "discard marks are cleared")
+
+	print("-- outside your turn")
+	await clear_board()
+	pawn = await place_enemy(PAWN, 8, 0)
+	await place_enemy(PAWN, -8, 0)
+	card = await give_card(C_PAWN)
+	await press(KEY_SPACE)
+	await frames(2)
+	check(gm.state != PLAYER_TURN, "set-up: the enemies are acting")
+	await click_card(card)
+	await click_card(card, MOUSE_BUTTON_RIGHT)
+	await click_enemy(pawn)
+	check(in_hand(card) and cm.currently_selected_card == null and cm.cards_for_discard.is_empty(), "cards cannot be used during the enemies turn")
+	await wait_for_player_turn()
+
+	print("-- burning card")
+	await clear_board()
+	pawn = await place_enemy(PAWN, 3, 0)
+	var other = await place_enemy(PAWN, -5, 0)
+	card = await give_card(C_PAWN)
+	await select(card)
+	await click_enemy(pawn)
+	await frames(2)
+	await click_card(card)
+	await click_enemy(other)
+	await secs(1.5)
+	check(dead(pawn) and not dead(other), "a used card cannot be used again while it burns")
+
+	print("-- one halo gauge")
+	await clear_board()
+	var halo = await give_card(C_HALO)
+	await select(halo)
+	var button: Button = halo.get_node("SpecialAttackButton")
+	var at := button.get_global_rect().get_center()
+	await click(at)
+	await frames(3)
+	await click(at)
+	await frames(3)
+	var gauges := 0
+	for child in cm.card_container.get_children():
+		if child.get("indicator_speed") != null: gauges += 1
+	check(gauges == 1 and not in_hand(halo), "only one halo gauge can open (%d)" % gauges)
+	await press(KEY_SPACE)
+	await secs(2.0)
+
+	print("-- shots land before enemies act")
+	await clear_board()
+	pawn = await place_enemy(PAWN, 9, 0)
+	card = await give_card(C_PAWN)
+	await select(card)
+	await click_enemy(pawn)
+	await press(KEY_SPACE)
+	check(gm.state != PLAYER_TURN, "set-up: turn ended with the arrow in the air")
+	var tile_before: Vector2i = pawn.current_tile
+	while is_instance_valid(pawn) and pawn.current_health > 0:
+		if pawn.current_tile != tile_before: break
+		await process_frame
+	check(dead(pawn), "the arrow lands before the enemy moves")
+	await wait_for_player_turn()

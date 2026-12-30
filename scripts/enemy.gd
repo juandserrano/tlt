@@ -6,6 +6,12 @@ var max_health: int
 var moves_per_turn: int
 var current_health: int
 var evade_probability: float
+# Damage already on its way (arrows in flight)
+var pending_damage: int = 0
+
+enum Marker { NONE, VALID, HOVERED }
+var marker: Marker = Marker.NONE
+var marker_mesh: MeshInstance3D
 
 
 const SPAWN_HEIGHT: int = 10
@@ -119,3 +125,26 @@ func take_damage(amount: int):
 	if current_health <= 0:
 		current_health = 0
 		Signals.enemy_died.emit(self)
+
+func is_doomed() -> bool:
+	return current_health - pending_damage <= 0
+
+# Ring on the ground showing that the selected card can hit this enemy
+func set_marker(value: Marker) -> void:
+	if value == marker: return
+	marker = value
+	if marker_mesh == null:
+		var torus := TorusMesh.new()
+		torus.inner_radius = 0.4
+		torus.outer_radius = 0.52
+		var material := StandardMaterial3D.new()
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		torus.material = material
+		marker_mesh = MeshInstance3D.new()
+		marker_mesh.mesh = torus
+		marker_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		marker_mesh.position.y = 0.15
+		add_child(marker_mesh)
+	marker_mesh.visible = marker != Marker.NONE
+	marker_mesh.mesh.material.albedo_color = Color.WHITE if marker == Marker.HOVERED else Color(1.0, 0.8, 0.0)
+	marker_mesh.scale = Vector3.ONE * (1.25 if marker == Marker.HOVERED else 1.0)

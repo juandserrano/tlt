@@ -157,18 +157,10 @@ func new_fog_cloud():
 		print("Missing world for fog cloud")
 		return
 	
-	# Get all tile coordinates from the hex grid
-	var all_tiles = hex_grid.tile_indices.keys()
-	
-	if all_tiles.size() == 0:
-		print("No tiles available for fog cloud")
-		return
-	
-	# Pick a random tile
-	var random_tile = all_tiles[randi() % all_tiles.size()]
+	# Six possible places, 7 tiles out in each direction
+	var places = [Vector2i(7, 0), Vector2i(-7, 0), Vector2i(0, 7), Vector2i(0, -7), Vector2i(-7, 7), Vector2i(7, -7)]
+	var random_tile = places.pick_random()
 	var world_pos = hex_grid.axial_to_world(random_tile.x, random_tile.y)
-	
-	print("Fog cloud spawned at tile ", random_tile, " (world pos: ", world_pos, ")")
 	
 	# Instantiate fog cloud visual effect at world_pos
 	const FOG_CLOUD_SCENE = preload("res://scenes/FogCloud.tscn")

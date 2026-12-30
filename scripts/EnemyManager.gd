@@ -125,48 +125,50 @@ func is_tile_occupied(q: int, r: int) -> bool:
 			return true
 	return false
 
+const TOWER_REACH: int = 2
+
+# Fog hides every enemy standing inside it
+func is_hidden(enemy: Enemy) -> bool:
+	for fog in get_tree().get_nodes_in_group("fog"):
+		if fog.covers(enemy.position):
+			return true
+	return false
+
+# A dodging knight only moves: nothing may hurt the tower during the player's turn
 func knight_evade(knight: Enemy):
-	if knight.enemy_class == EnemyManager.EnemyClass.Knight:
-		try_to_move_enemy(knight)
+	show_text(knight.global_position, "Dodged!", Color.SKY_BLUE)
+	step_towards_tower(knight)
 
 func try_to_move_enemy(enemy: Enemy):
 	#Check if enemy is at striking distance from player
-	if hex_distance(enemy.current_tile, player_tower.current_tile) == 2:
+	if hex_distance(enemy.current_tile, player_tower.current_tile) <= TOWER_REACH:
 		enemy.melee_attack_player()
 		await get_tree().create_timer(0.1).timeout
 		return
+	
+	if step_towards_tower(enemy):
+		await get_tree().create_timer(0.1).timeout
 
-	# Otherwise try to move
+# Moves to the free neighbor closest to the tower. Returns false if it cannot.
+func step_towards_tower(enemy: Enemy) -> bool:
 	var sorted_neighbors = get_neighbors_sorted_by_distance(enemy.current_tile, player_tower.current_tile)
 	
 	# Try each neighbor in order of closeness to target
-	var moved = false
 	for neighbor in sorted_neighbors:
-		if not is_tile_occupied(neighbor.x, neighbor.y):
-			# MOAT LOGIC START
-			if hex_grid and hex_grid.is_moat(neighbor):
-				# Attempting to move into a moat tile
-				print("Enemy tried to cross moat at ", neighbor)
-				# Shore up the tile (remove moat)
-				hex_grid.set_tile_as_moat(neighbor, false)
-				# Enemy stays still
-				moved = true # "Action taken", effectively.
-				await get_tree().create_timer(0.1).timeout
-				break
-			# MOAT LOGIC END
-			
-			enemy.move_to_tile(neighbor.x, neighbor.y)
-			await get_tree().create_timer(0.1).timeout
-			moved = true
-			break
-	
-	# If no valid move found, enemy stays in place
-	if not moved:
-		pass # Enemy cannot move this turn
-
+		# The tiles around the tower belong to the tower
+		if hex_distance(neighbor, player_tower.current_tile) < TOWER_REACH:
+			continue
+		if is_tile_occupied(neighbor.x, neighbor.y):
+			continue
+		if hex_grid and hex_grid.is_moat(neighbor):
+			# Shore up the tile (remove moat); the enemy stays still
+			hex_grid.set_tile_as_moat(neighbor, false)
+			return true
+		enemy.move_to_tile(neighbor.x, neighbor.y)
+		return true
+	return false
 
 func enemies_move_or_attack():
-	# Optional: Get reference to hex_grid here or at class level if not already available
 	# Iterate a copy: enemies can die while we are awaiting
 	for enemy in enemies_in_play.duplicate():
 		if is_instance_valid(enemy) and enemies_in_play.has(enemy):
@@ -206,13 +208,17 @@ func hex_distance(a: Vector2i, b: Vector2i) -> int:
 	return (abs(a.x - b.x) + abs(a.x + a.y - b.x - b.y) + abs(a.y - b.y)) / 2
 
 func _on_enemy_damaged(enemy: Enemy, amount: int):
+	show_text(enemy.global_position, String.num(amount, 0), Color.DARK_ORANGE)
+
+# Text that pops out of a point of the board and fades away
+func show_text(at: Vector3, message: String, color: Color):
 	var text: Label3D = flying_text_scene.instantiate()
 	add_child(text)
 	text.show()
-	text.global_position = enemy.global_position
-	text.text = String.num(amount, 0)
+	text.global_position = at
+	text.text = message
 	text.transparency = 1
-	text.modulate = Color.DARK_ORANGE
+	text.modulate = color
 
 	# Random horizontal direction
 	var random_x = randf_range(-2.0, 2.0)
