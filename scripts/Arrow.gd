@@ -38,6 +38,7 @@ func _process(delta: float) -> void:
 
 func _hit(enemy: Enemy) -> void:
 	enemy.incoming_hits.erase(damage)
+	get_tree().call_group("camera", "shake", 0.06)
 	if enemy.enemy_class == EnemyManager.EnemyClass.Knight and randf() < enemy.evade_probability:
 		enemy_manager.knight_evade(enemy)
 	else:

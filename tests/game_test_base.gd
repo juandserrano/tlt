@@ -73,7 +73,11 @@ func load_game() -> void:
 	bind_nodes()
 	em.laser_chance = 0.0 # queens only charge when a test asks for it
 	await wait_for_player_turn()
-	await secs(1.0) # let the opening hand arrive
+	# The cards fly in one at a time, and a headless frame can be long
+	for i in 600:
+		if cm.player_hand.size() >= cm.hand_size(): break
+		await process_frame
+	await secs(1.0)
 
 func bind_nodes() -> void:
 	gm = game.get_node("GameManager")

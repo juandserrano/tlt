@@ -60,6 +60,7 @@ func _on_enemy_died(enemy: Enemy):
 func explode(enemy: Enemy) -> void:
 	show_text(enemy.global_position, "BOOM!", Color.ORANGE)
 	Audio.play("impact")
+	get_tree().call_group("camera", "shake", 0.4)
 	enemy.particle_manager.spawn_explosion(enemy.position)
 	# Iterate a copy: the blast can set off other volatiles
 	for other in enemies_in_play.duplicate():
@@ -110,6 +111,7 @@ func spawn_round_wave():
 
 func _on_enemy_hit_ground():
 	Audio.play("impact")
+	get_tree().call_group("camera", "shake", 0.08)
 
 const ELITE_FIRST_ROUND: int = 4
 const ELITE_KINDS = [EnemyVariant.Enraged, EnemyVariant.Armored, EnemyVariant.Volatile]

@@ -17,9 +17,10 @@ const SOUNDS = {
 	"fog": preload("res://resources/sounds/fog-swoosh.wav"),
 	"moat": preload("res://resources/sounds/fog-swoosh.wav"),
 }
+# Loaded when chosen: a preloaded song is still held at shutdown
 const SONGS = [
-	preload("res://resources/sounds/forest_breath.mp3"),
-	preload("res://resources/sounds/iron_at_the_gate.mp3"),
+	"res://resources/sounds/forest_breath.mp3",
+	"res://resources/sounds/iron_at_the_gate.mp3",
 ]
 const EFFECT_DB: float = -10.0
 const LOUDER_DB = {"dodge": 0.0} # the gallop is a quiet recording
@@ -45,7 +46,7 @@ func _ready() -> void:
 	music.process_mode = Node.PROCESS_MODE_ALWAYS # goes on in the menu
 	add_child(music)
 	SaveGame.apply_settings()
-	var song: AudioStreamMP3 = SONGS.pick_random()
+	var song: AudioStreamMP3 = load(SONGS.pick_random())
 	song.loop = true
 	music.stream = song
 	music.play()

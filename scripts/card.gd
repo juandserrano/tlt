@@ -147,13 +147,13 @@ func stop_animations() -> void:
 	if tween_shake and tween_shake.is_running():
 		tween_shake.kill()
 
-# Animate card from off-screen to its base position
+# From the draw pile to its place in the hand
 func animate_draw_to_position():
 	if tween_draw and tween_draw.is_running():
 		tween_draw.kill()
 	
-	tween_draw = create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
-	tween_draw.tween_property(self, "position", base_position, 0.1)
+	tween_draw = create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tween_draw.tween_property(self, "position", base_position, 0.12)
 	
 	# Return the tween's finished signal so caller can await it
 	await tween_draw.finished
