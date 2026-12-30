@@ -50,16 +50,69 @@ func _ready() -> void:
 	state = GameState.Spawning
 	hud.restart_pressed.connect(restart)
 	player.leveled_up.connect(func(level): hud.show_message("Level %d! +1 skill point" % level))
+	# The other nodes set themselves up first; a loaded save goes on top
+	get_parent().ready.connect(_apply_pending_save, CONNECT_ONE_SHOT)
 
 # Nothing moves or can be played once the tower has fallen
 func end_game() -> void:
 	state = GameState.GameOver
 	if card_manager:
 		card_manager.end_turn()
+	if SaveGame.slot != "":
+		hud.restart_button.text = "Retry round"
 	hud.show_game_over()
 
+# With a save slot, the round is retried from its last save
 func restart() -> void:
+	if SaveGame.slot != "":
+		var entry := SaveGame.read(SaveGame.slot)
+		if entry.has("error"):
+			hud.show_message(entry.error)
+			return
+		SaveGame.pending = entry.data
+	get_tree().paused = false
 	get_tree().reload_current_scene()
+
+func _apply_pending_save() -> void:
+	var data := SaveGame.pending
+	if data.is_empty(): return
+	SaveGame.pending = {}
+	round_number = int(data.round)
+	player.skills.assign(data.skills)
+	player.level = int(data.level)
+	player.xp_hundredths = int(data.xp_hundredths)
+	player.skill_points = int(data.skill_points)
+	player.refresh_skill_stats()
+	player.current_health = mini(int(data.health), player.max_health)
+	enemy_manager.setup_round(round_number)
+	card_manager.setup_round(enemy_manager.level.deck)
+
+func save_data(at_round: int, health: int) -> Dictionary:
+	return {
+		"round": at_round,
+		"health": health,
+		"xp_hundredths": player.xp_hundredths,
+		"level": player.level,
+		"skill_points": player.skill_points,
+		"skills": player.skills,
+	}
+
+# Between rounds the save already points at the next one. Returns what to say.
+func save_now() -> String:
+	if SaveGame.slot == "":
+		return "No save slot: start a game from the menu"
+	if state == GameState.GameOver:
+		return "The tower has fallen: nothing to save"
+	var data := save_data(round_number, player.current_health)
+	if state == GameState.RoundWon:
+		data = save_data(round_number + 1, player.max_health)
+	return "Game saved" if SaveGame.write(SaveGame.slot, data) else "Could not save the game"
+
+func autosave() -> void:
+	if SaveGame.slot == "": return
+	var text := save_now()
+	if text != "Game saved":
+		hud.show_message(text)
 
 func _process(_delta: float) -> void:
 	hud.set_health(player.current_health, player.max_health)
@@ -80,9 +133,11 @@ func do_spawn_phase():
 	# Called every frame while Spawning, and the wave takes several frames
 	if spawning_wave: return
 	spawning_wave = true
+	# No repairs on a round's first turn, so reloading a save cannot heal
+	var opening := enemy_manager.opening_wave_pending
 	await enemy_manager.spawn_round_wave()
 	if state == GameState.PlayerTurn:
-		var healed := player.regenerate()
+		var healed := 0 if opening else player.regenerate()
 		if healed > 0:
 			enemy_manager.show_text(player.global_position + Vector3(0, 3, 0), "+%d" % healed, Color.PALE_GREEN)
 		card_manager.start_player_turn()
@@ -98,6 +153,7 @@ func win_round() -> void:
 	state = GameState.RoundWon
 	card_manager.end_turn()
 	hud.show_round_complete()
+	autosave()
 	if player.skill_points > 0:
 		skill_screen.open()
 
@@ -112,6 +168,7 @@ func next_round() -> void:
 	card_manager.setup_round(enemy_manager.level.deck)
 	player.current_health = player.max_health
 	state = GameState.Spawning
+	autosave()
 
 # Uses _input because a clicked card keeps GUI focus and would consume Space
 func _input(event: InputEvent) -> void:

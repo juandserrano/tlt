@@ -59,7 +59,7 @@ func is_open() -> bool:
 
 # Only on the player's turn or between rounds, and never over a gauge
 func can_open() -> bool:
-	if card_manager.is_qte_active: return false
+	if card_manager.is_qte_active or get_tree().paused: return false
 	return GameManager.state in [GameManager.GameState.PlayerTurn, GameManager.GameState.RoundWon]
 
 func open() -> void:
@@ -75,6 +75,9 @@ func close() -> void:
 	if not visible: return
 	visible = false
 	get_tree().paused = false
+	# What was spent on the victory screen is kept even if the player leaves there
+	if GameManager.state == GameManager.GameState.RoundWon:
+		get_node("../GameManager").autosave()
 
 func _input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo: return

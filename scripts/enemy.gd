@@ -103,7 +103,7 @@ func fall_after_spawn():
 	tween.tween_property(self, "position", target_pos, total_duration)
 	
 	# Schedule the impact sound to play at first contact
-	get_tree().create_timer(impact_time).timeout.connect(func():
+	get_tree().create_timer(impact_time, false).timeout.connect(func():
 		if not has_hit_ground:
 			has_hit_ground = true
 			Signals.enemy_hit_ground.emit()

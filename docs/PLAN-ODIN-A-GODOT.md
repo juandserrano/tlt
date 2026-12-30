@@ -325,7 +325,7 @@ Para todas las pruebas automáticas (nuevas, en `tests/`, con el mismo estilo qu
 - **Prueba automática:** desbloquear, pasar de ronda, contar el mazo.
 - **A mano:** desbloquear Cañón y encontrarlo.
 
-### Paso 13 — Menú, opciones y guardado (L)
+### Paso 13 — Menú, opciones y guardado (L) — ✅ Hecho
 - **Notarás:** menú principal, Continuar, ranuras, guardado automático entre rondas, Esc.
 - **Depende de:** pasos 11 y 12.
 - **Archivos:** nuevas escenas de menú, nuevo `scripts/save.gd` (en `user://`), `GameManager.gd`. No se leen las partidas de Odin.
@@ -511,3 +511,14 @@ Cosas que el plan no fijaba. Cámbialas si no te convencen.
 
 - Cada habilidad de carta añade una copia al mazo, encima del mazo de la ronda, cuando empieza la ronda siguiente. Al devolverla (entre rondas) la carta ya no entra en la siguiente.
 - La ayuda de esas habilidades lo dice en pantalla («The card joins your deck from the next round»).
+
+### Paso 13
+
+- El juego arranca en el menú principal (`scenes/MainMenu.tscn`); la escena `game.tscn` sigue funcionando sola, sin ranura.
+- Cada ranura es un JSON en `user://saves/`. No se leen las partidas de Odin. Una partida dañada, de versión anterior o posterior, o que ya no está, muestra un mensaje; las demás no se tocan.
+- Se guarda solo al ganar una ronda (apuntando a la siguiente), al cerrar el árbol en la pantalla de victoria y al empezar la ronda. Ctrl+S y «Save game» guardan la vida, experiencia y habilidades del momento; cargar (Ctrl+O) empieza esa ronda desde el principio.
+- El primer turno de una ronda no repara vida, para que recargar no cure.
+- Si la torre cae con una ranura activa, el botón pasa a ser «Retry round» y repite la ronda desde el último guardado.
+- Nombres de ranura: letras, números, espacios, guiones. No se sobrescribe una partida con el mismo nombre. No hay botón para borrar partidas.
+- «Music» y «Sound» silencian cada uno su bus de audio y se recuerdan. La música llega en el paso 14. No se porta la opción MSAA.
+- La pausa (menú y árbol) detiene también los temporizadores del turno enemigo.

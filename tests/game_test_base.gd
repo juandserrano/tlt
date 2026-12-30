@@ -40,13 +40,30 @@ func _start() -> void:
 	root.content_scale_size = Vector2i(1920, 1080)
 	root.size = Vector2i(1920, 1080)
 	await process_frame
+	use_test_saves()
 	await load_game()
 	await run_tests()
+	wipe_test_saves()
 	print("%d failure(s)" % failures)
 	quit(1 if failures else 0)
 
 func run_tests() -> void:
 	pass
+
+# Saves and settings go to a fresh folder of this run, never to the real ones
+func use_test_saves() -> void:
+	var folder := OS.get_environment("TEMP")
+	if folder == "": folder = "/tmp"
+	var save_game = load("res://scripts/save.gd")
+	save_game.dir = folder.path_join("tlt_test_saves_%d" % OS.get_process_id())
+	wipe_test_saves()
+
+func wipe_test_saves() -> void:
+	var dir: String = load("res://scripts/save.gd").dir
+	if not DirAccess.dir_exists_absolute(dir): return
+	for file in DirAccess.get_files_at(dir):
+		DirAccess.remove_absolute(dir.path_join(file))
+	DirAccess.remove_absolute(dir)
 
 func load_game() -> void:
 	game = load("res://scenes/game.tscn").instantiate()
