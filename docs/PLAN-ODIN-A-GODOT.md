@@ -261,7 +261,7 @@ Para todas las pruebas automáticas (nuevas, en `tests/`, con el mismo estilo qu
 - **Prueba automática:** composición del mazo, rebarajado, límite de acciones y descartes, la niebla no gasta acción.
 - **A mano:** agotar el mazo y ver que vuelve.
 
-### Paso 4 — Vida visible y derrota (S)
+### Paso 4 — Vida visible y derrota (S) — ✅ Hecho
 - **Notarás:** ves tu vida y puedes perder.
 - **Depende de:** nada.
 - **Archivos:** `player.gd`, `GameManager.gd`, nueva interfaz.
@@ -400,7 +400,7 @@ Origen: `C:\Users\thor\dev\tlt-2d\assets\`. Destino: `resources/`.
 | `textures/cursor1.png`, `cursor2.png` | Cursor | 15 | Según el historial, de Gaby: confirma el permiso |
 | `models/enemies/pawn_gaby.glb` | Peón nuevo | 16 | Según su nombre e historial, de Gaby: confirma |
 | `models/enemies/queen2.glb`, `king2.glb` | Reina y rey nuevos | 16 | **Desconocido** (exportados desde Blender) |
-| `fonts/Lato-Regular.ttf` | Letra | 4 | Lato es de licencia libre OFL; en el repositorio falta el texto de la licencia, añádelo |
+| `fonts/Lato-Regular.ttf` | Letra | 4 | Copiada con su licencia OFL (`resources/fonts/Lato-OFL.txt`, de google/fonts) |
 
 Ya están en Godot y son idénticos: las imágenes de cartas, `falling_impact.wav` y los modelos de peón, caballo, alfil, reina y rey antiguos. Su origen tampoco está documentado.
 
@@ -447,3 +447,10 @@ Cosas que el plan no fijaba. Cámbialas si no te convencen.
 - Una carta usa la acción al hacer efecto, no al seleccionarla. El halo la usa al abrir el medidor, aunque falles.
 - El descarte se reemplaza al momento. No se puede descartar después de haber jugado una carta.
 - La mano se rellena al empezar tu turno.
+
+### Paso 4
+
+- "Tower health: 20/20" arriba a la izquierda, en rojo cuando queda un cuarto o menos.
+- Al llegar a 0 se oscurece la pantalla con "GAME OVER" y un botón "Restart" (solo con el ratón, para que Espacio no reinicie sin querer). No hay tecla R.
+- El enemigo que da el último golpe es el último que actúa.
+- La letra Lato se usa solo en la interfaz nueva; las cartas no cambian.
