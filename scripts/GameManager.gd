@@ -6,10 +6,7 @@ class_name GameManager extends Node
 @export var audio_stream_player: AudioStreamPlayer
 @export var particle_manager: ParticleManager
 @export var card_manager: CardManager
-@export_category("Timers")
-@export var base_round_time: float
 
-@onready var round_timer: Timer = $RoundTimer
 var flying_text_scene = preload("res://scenes/FlyingText.tscn")
 
 const sound_falling_impact = preload("res://resources/sounds/falling_impact.wav")
@@ -26,6 +23,7 @@ enum GameState {
 static var state: GameState
 var round_number: int = 1
 var processing_enemies: bool = false
+var spawning_wave: bool = false
 
 func _on_enemy_attacked_player(_enemy: Enemy, impact_pos: Vector3, damage: int):
 	player.damage_player(damage)
@@ -34,13 +32,7 @@ func _on_enemy_attacked_player(_enemy: Enemy, impact_pos: Vector3, damage: int):
 	audio_stream_player.stream = sound_falling_impact
 	audio_stream_player.play()
 
-func start_round(round_num: int):
-	enemy_manager.spawn_round_wave(round_num)
-
 func _ready() -> void:
-	start_round(round_number)
-	round_timer.wait_time = base_round_time
-	round_timer.start()
 	if not particle_manager:
 		particle_manager = get_tree().current_scene.find_child("ParticleManager")
 	
@@ -63,18 +55,23 @@ func _process(_delta: float) -> void:
 			do_enemies_turn()
 
 func do_spawn_phase():
-	# enemy_manager.spawn_round_wave(1)
-	state = GameState.PlayerTurn
+	# Called every frame while Spawning, and the wave takes several frames
+	if spawning_wave: return
+	spawning_wave = true
+	await enemy_manager.spawn_round_wave(round_number)
+	spawning_wave = false
 
 func do_player_turn():
 	if card_manager and card_manager.is_qte_active: return
 
-# Handle input during player turn (only fires if GUI didn't consume the event)
-# func _unhandled_input(event: InputEvent) -> void:
-# 	if state == GameState.PlayerTurn:
-# 		if event.is_action_pressed("next turn"):
-# 			state = GameState.Resolve
-# 			get_viewport().set_input_as_handled()
+# Uses _input because a clicked card keeps GUI focus and would consume Space
+func _input(event: InputEvent) -> void:
+	if not event.is_action_pressed("next turn"): return
+	# Leave the event for the QTE gauge, which also listens for Space
+	if card_manager and card_manager.is_qte_active: return
+	if state == GameState.PlayerTurn:
+		state = GameState.Resolve
+		get_viewport().set_input_as_handled()
 
 func do_enemies_turn():
 	if processing_enemies: return
@@ -98,14 +95,6 @@ func do_resolve_phase() -> void:
 	
 	state = GameState.EnemiesTurn
 
-
-func _on_round_timer_timeout() -> void:
-	if state == GameState.PlayerTurn:
-			state = GameState.Resolve
-
-
-func _on_enemy_spawn_timer_timeout() -> void:
-	enemy_manager.spawn_round_wave(round_number)
 
 func _on_player_damaged(player: Player, damage: int):
 	var text: Label3D = flying_text_scene.instantiate()
