@@ -48,6 +48,7 @@ func _ready() -> void:
 	Signals.player_damaged.connect(_on_player_damaged)
 	state = GameState.Spawning
 	hud.restart_pressed.connect(restart)
+	player.leveled_up.connect(func(level): hud.show_message("Level %d! +1 skill point" % level))
 
 # Nothing moves or can be played once the tower has fallen
 func end_game() -> void:
@@ -61,6 +62,7 @@ func restart() -> void:
 
 func _process(_delta: float) -> void:
 	hud.set_health(player.current_health, player.max_health)
+	hud.set_xp(player.level, player.xp())
 	hud.set_round(round_number, enemy_manager.bag.size())
 	match state:
 		GameState.Spawning:

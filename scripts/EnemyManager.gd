@@ -54,6 +54,7 @@ func _on_enemy_died(enemy: Enemy):
 	if enemies_in_play.has(enemy):
 		enemies_in_play.erase(enemy)
 		enemy.shrink_and_free_enemy()
+		player_tower.gain_xp(Player.XP_BY_CLASS[enemy.enemy_class])
 		if enemy.variant == EnemyVariant.Volatile:
 			explode(enemy)
 

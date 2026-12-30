@@ -30,6 +30,22 @@ corner_radius_top_right = 12
 corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_xp_back"]
+bg_color = Color(0, 0, 0, 0.6)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 1, 1, 0.9)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_xp_fill"]
+bg_color = Color(0.4, 0.75, 1, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 1, 1, 0.9)
+
 [node name="HUD" type="Control"]
 layout_mode = 3
 anchors_preset = 15
@@ -138,6 +154,38 @@ mouse_filter = 2
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 8
 theme_override_font_sizes/font_size = 36
+
+[node name="XP" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -250.0
+offset_top = 16.0
+offset_right = 250.0
+offset_bottom = 76.0
+grow_horizontal = 2
+mouse_filter = 2
+
+[node name="Bar" type="ProgressBar" parent="XP"]
+layout_mode = 0
+offset_right = 500.0
+offset_bottom = 18.0
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_xp_back")
+theme_override_styles/fill = SubResource("StyleBoxFlat_xp_fill")
+theme_override_font_sizes/font_size = 1
+show_percentage = false
+
+[node name="Label" type="Label" parent="XP"]
+layout_mode = 0
+offset_top = 22.0
+offset_right = 500.0
+offset_bottom = 60.0
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 26
+horizontal_alignment = 1
 
 [node name="GameOver" type="ColorRect" parent="."]
 visible = false
