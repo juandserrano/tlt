@@ -11,7 +11,7 @@ func _ready() -> void:
 func launch(enemy: Enemy, amount: int) -> void:
 	target = enemy
 	damage = amount
-	enemy.pending_damage += amount
+	enemy.incoming_hits.append(amount)
 
 func _process(delta: float) -> void:
 	if not is_instance_valid(target):
@@ -37,7 +37,7 @@ func _process(delta: float) -> void:
 	global_position += direction * speed * delta
 
 func _hit(enemy: Enemy) -> void:
-	enemy.pending_damage -= damage
+	enemy.incoming_hits.erase(damage)
 	if enemy.enemy_class == EnemyManager.EnemyClass.Knight and randf() < enemy.evade_probability:
 		enemy_manager.knight_evade(enemy)
 	else:
