@@ -1,6 +1,7 @@
 class_name HUD extends Control
 
 signal discard_pile_pressed
+signal restart_pressed
 
 const MESSAGE_SECONDS: float = 2.0
 
@@ -10,11 +11,23 @@ const MESSAGE_SECONDS: float = 2.0
 @onready var deck_label: Label = $DeckPile/Label
 @onready var discard_button: Button = $DiscardPile
 @onready var end_turn_hint: Label = $EndTurnHint
+@onready var health_label: Label = $Health
+@onready var game_over_screen: Control = $GameOver
+@onready var restart_button: Button = $GameOver/Restart
 
 var message_tween: Tween
 
 func _ready() -> void:
 	discard_button.pressed.connect(func(): discard_pile_pressed.emit())
+	restart_button.pressed.connect(func(): restart_pressed.emit())
+
+func set_health(current: int, maximum: int) -> void:
+	health_label.text = "Tower health: %d/%d" % [current, maximum]
+	health_label.modulate = Color.WHITE if current > maximum / 4.0 else Color(1, 0.4, 0.4)
+
+func show_game_over() -> void:
+	message_label.text = ""
+	game_over_screen.visible = true
 
 func set_turn_info(actions_left: int, deck_size: int, discard_size: int, player_turn: bool) -> void:
 	actions_label.text = "Actions: %d/%d" % [actions_left, CardManager.MAX_ACTIONS]

@@ -17,13 +17,16 @@ enum GameState {
   PlayerTurn,
   Resolve,
   EnemiesTurn,
-  Paused
+  Paused,
+  GameOver
 }
 
 static var state: GameState
 var round_number: int = 1
 var processing_enemies: bool = false
 var spawning_wave: bool = false
+
+@onready var hud: HUD = get_node("../HUD")
 
 func _on_enemy_attacked_player(_enemy: Enemy, impact_pos: Vector3, damage: int):
 	player.damage_player(damage)
@@ -42,8 +45,20 @@ func _ready() -> void:
 	Signals.enemy_attacked_player.connect(_on_enemy_attacked_player)
 	Signals.player_damaged.connect(_on_player_damaged)
 	state = GameState.Spawning
+	hud.restart_pressed.connect(restart)
+
+# Nothing moves or can be played once the tower has fallen
+func end_game() -> void:
+	state = GameState.GameOver
+	if card_manager:
+		card_manager.end_turn()
+	hud.show_game_over()
+
+func restart() -> void:
+	get_tree().reload_current_scene()
 
 func _process(_delta: float) -> void:
+	hud.set_health(player.current_health, player.max_health)
 	match state:
 		GameState.Spawning:
 			do_spawn_phase()
@@ -80,7 +95,8 @@ func do_enemies_turn():
 	if processing_enemies: return
 	processing_enemies = true
 	await enemy_manager.enemies_move_or_attack()
-	state = GameState.Spawning
+	if state != GameState.GameOver:
+		state = GameState.Spawning
 	processing_enemies = false
 
 func do_resolve_phase() -> void:
@@ -105,6 +121,8 @@ func do_resolve_phase() -> void:
 
 
 func _on_player_damaged(player: Player, damage: int):
+	if player.current_health <= 0 and state != GameState.GameOver:
+		end_game()
 	var text: Label3D = flying_text_scene.instantiate()
 	add_child(text)
 	text.show()

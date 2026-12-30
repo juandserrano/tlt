@@ -171,6 +171,7 @@ func step_towards_tower(enemy: Enemy) -> bool:
 func enemies_move_or_attack():
 	# Iterate a copy: enemies can die while we are awaiting
 	for enemy in enemies_in_play.duplicate():
+		if GameManager.state == GameManager.GameState.GameOver: return
 		if is_instance_valid(enemy) and enemies_in_play.has(enemy):
 			await try_to_move_enemy(enemy)
 
