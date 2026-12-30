@@ -290,7 +290,7 @@ Para todas las pruebas automáticas (nuevas, en `tests/`, con el mismo estilo qu
 - **Prueba automática:** forzar la carga; 3 de daño un turno después; si muere antes, no dispara.
 - **A mano:** matar una reina mientras carga.
 
-### Paso 8 — Herramientas de desarrollo (S)
+### Paso 8 — Herramientas de desarrollo (S) — ✅ Hecho
 - **Notarás:** teclas para saltar de ronda, ver datos y dar puntos, solo en la versión de desarrollo. Ayudan a probar lo que sigue.
 - **Depende de:** paso 5.
 - **Archivos:** nuevo `scripts/debug.gd`, `project.godot`.
@@ -476,3 +476,10 @@ Cosas que el plan no fijaba. Cámbialas si no te convencen.
 - 30 % por turno de ponerse a cargar, también si está junto a la torre o llenando un foso. Dispara en su turno siguiente y ese turno no se mueve.
 - Mientras carga, una línea roja la une con la torre (además del "CHARGING!").
 - Las cartas no interrumpen la carga: hay que matarla. La niebla no la frena.
+
+### Paso 8
+
+- F1 datos, F2 siguiente ronda, F3 un punto de habilidad, F4 reiniciar (la P de Odin ya es descartar aquí).
+- F2 solo funciona en tu turno o con la ronda ganada.
+- Los puntos aún no sirven para nada: se gastarán en el árbol (paso 11).
+- Funcionan en el editor y en exportaciones de depuración; una exportación "release" los quita. No he podido hacer una exportación para comprobarlo.

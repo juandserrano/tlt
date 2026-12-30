@@ -11,6 +11,7 @@
 [ext_resource type="Script" uid="uid://d3aeukmw5pr1y" path="res://scripts/ParticleManager.gd" id="9_0tnpc"]
 [ext_resource type="Script" uid="uid://daiqnvt8muuy1" path="res://scripts/CardManager.gd" id="10_vtaks"]
 [ext_resource type="PackedScene" path="res://scenes/HUD.tscn" id="11_hud"]
+[ext_resource type="Script" path="res://scripts/debug.gd" id="12_debug"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_iywne"]
 render_priority = 0
@@ -127,3 +128,6 @@ grow_vertical = 0
 mouse_filter = 2
 
 [node name="HUD" parent="." instance=ExtResource("11_hud")]
+
+[node name="DebugTools" type="Node" parent="."]
+script = ExtResource("12_debug")

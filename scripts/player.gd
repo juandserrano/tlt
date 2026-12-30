@@ -3,6 +3,8 @@ class_name Player extends StaticBody3D
 var current_tile: Vector2i
 var max_health: int = 20
 var current_health: int
+# Spent in the skill tree (plan step 11)
+var skill_points: int = 0
 
 # Called when the node enters the scene tree for the first time.
 func _ready() -> void:

@@ -97,6 +97,7 @@ func next_round() -> void:
 	round_number += 1
 	hud.hide_round_complete()
 	get_tree().call_group("fog", "queue_free")
+	get_tree().call_group("projectiles", "queue_free")
 	hex_grid.new_map()
 	enemy_manager.setup_round(round_number)
 	card_manager.setup_round(enemy_manager.level.deck)
