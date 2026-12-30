@@ -49,7 +49,7 @@ func moat():
 		if enemy_on_tile:
 			# Damage enemy
 			print("Moat blocked by enemy at ", target_coord, ". Dealing damage.")
-			enemy_on_tile.take_damage(melee_damage)
+			enemy_on_tile.take_damage(melee_damage + player_tower.skill_bonus("moat_damage"))
 		else:
 			# Turn into moat
 			print("Creating moat at ", target_coord)
@@ -96,7 +96,7 @@ func cannonball(target_pos: Vector3):
 		world.add_child(ball)
 		ball.global_position = player_tower.global_position + Vector3(0, 3.5, 0)
 		ball.target_pos = target_pos
-		ball.damage = melee_damage
+		ball.damage = melee_damage + player_tower.skill_bonus("cannonball_damage")
 		ball.radius = area_radius
 		return ball
 	return null
@@ -109,6 +109,10 @@ func landmines():
 	var enemy_manager = root.get_node_or_null("Game/EnemyManager")
 	var hex_grid = root.get_node_or_null("Game/World/HexGrid")
 	var particle_manager = root.get_node_or_null("Game/ParticleManager")
+	var damage: int = melee_damage
+	var player_tower = root.get_node_or_null("Game/PlayerTower")
+	if player_tower:
+		damage += player_tower.skill_bonus("landmine_damage")
 	
 	if not enemy_manager or not hex_grid:
 		print("Missing dependencies for landmines")
@@ -118,7 +122,7 @@ func landmines():
 	# Iterate a copy: enemies that die leave the list.
 	for enemy in enemy_manager.enemies_in_play.duplicate():
 		if hex_grid.is_dirt(enemy.current_tile):
-			enemy.take_damage(melee_damage)
+			enemy.take_damage(damage)
 	
 	# Explosions on ALL dirt tiles
 	if particle_manager:

@@ -67,6 +67,10 @@ func run_tests() -> void:
 	kill_everything()
 	await secs(1.0)
 	check(gm.state == ROUND_WON and hud.round_complete_screen.visible, "clearing the board and the bag wins")
+	# Step 11: the skill tree opens by itself when there are points to spend
+	var screen = game.get_node("SkillScreen")
+	check(screen.is_open() == (tower.skill_points > 0) and tower.skill_points > 0, "the skill tree opens over it")
+	await press(KEY_K)
 	var card = cm.player_hand[0]
 	await click_card(card)
 	check(cm.currently_selected_card == null, "cards rest on the victory screen")
@@ -93,6 +97,7 @@ func run_tests() -> void:
 	kill_everything()
 	await secs(1.0)
 	check(gm.state == ROUND_WON, "round 2 is won too")
+	await press(KEY_K) # close the tree if it opened
 	await press(KEY_SPACE)
 	await wait_for_player_turn()
 	await secs(1.0)

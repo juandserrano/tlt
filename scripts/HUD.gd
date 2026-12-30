@@ -18,6 +18,7 @@ const MESSAGE_SECONDS: float = 2.0
 @onready var round_complete_screen: Control = $RoundComplete
 @onready var xp_bar: ProgressBar = $XP/Bar
 @onready var xp_label: Label = $XP/Label
+@onready var points_label: Label = $SkillPoints
 
 var message_tween: Tween
 
@@ -42,6 +43,11 @@ func set_xp(level: int, xp: int) -> void:
 	xp_bar.value = xp - from
 	xp_label.text = "Level %d - XP %d/%d" % [level, xp, to]
 
+func set_skill_points(points: int) -> void:
+	points_label.visible = points > 0
+	points_label.text = "Skill Points Available: %d (Press K)" % points
+	points_label.modulate.a = 0.75 + 0.25 * sin(Time.get_ticks_msec() * 0.005)
+
 func set_round(number: int, enemies_to_come: int) -> void:
 	round_label.text = "Round %d - Enemies to come: %d" % [number, enemies_to_come]
 
@@ -56,8 +62,8 @@ func show_game_over() -> void:
 	message_label.text = ""
 	game_over_screen.visible = true
 
-func set_turn_info(actions_left: int, deck_size: int, discard_size: int, player_turn: bool) -> void:
-	actions_label.text = "Actions: %d/%d" % [actions_left, CardManager.MAX_ACTIONS]
+func set_turn_info(actions_left: int, max_actions: int, deck_size: int, discard_size: int, player_turn: bool) -> void:
+	actions_label.text = "Actions: %d/%d" % [actions_left, max_actions]
 	actions_label.modulate = Color.WHITE if actions_left > 0 else Color(1, 0.4, 0.4)
 	deck_label.text = "Deck\n%d" % deck_size
 	discard_button.text = "Discard\n%d" % discard_size

@@ -311,7 +311,7 @@ Para todas las pruebas automáticas (nuevas, en `tests/`, con el mismo estilo qu
 - **Prueba automática:** experiencia por tipo, cortes de nivel, bonificaciones de porcentaje que acumulan decimales.
 - **A mano:** ver subir la barra.
 
-### Paso 11 — Árbol de habilidades: pantalla y mejoras de números (L)
+### Paso 11 — Árbol de habilidades: pantalla y mejoras de números (L) — ✅ Hecho
 - **Notarás:** tecla K; vida, daño, acciones, descartes, curación, púas y experiencia.
 - **Depende de:** pasos 3, 6 y 10 (D8, D11).
 - **Archivos:** nuevo recurso de habilidades, nueva escena, `player.gd`, `CardManager.gd`.
@@ -396,7 +396,7 @@ Origen: `C:\Users\thor\dev\tlt-2d\assets\`. Destino: `resources/`.
 | `sounds/queen-cannon.wav`, `sounds/star-rumble.wav` | Láser y carga | 14 | **Desconocido** |
 | `sounds/gallop.wav` | Esquiva | 14 | Etiquetado "Marcelo Augusto / Papel Games, 2019". **Licencia desconocida** |
 | `sounds/forest_breath.mp3`, `sounds/iron_at_the_gate.mp3` | Música | 14 | Temas propios. Confirma los derechos de uso antes de publicar |
-| `textures/skills/*.png` (13) | Iconos del árbol | 11 | **Desconocido** |
+| `textures/skills/*.png` (13) | Iconos del árbol (copiados a `resources/textures/skills/`) | 11 | **Desconocido** |
 | `textures/cursor1.png`, `cursor2.png` | Cursor | 15 | Según el historial, de Gaby: confirma el permiso |
 | `models/enemies/pawn_gaby.glb` | Peón nuevo | 16 | Según su nombre e historial, de Gaby: confirma |
 | `models/enemies/queen2.glb`, `king2.glb` | Reina y rey nuevos | 16 | **Desconocido** (exportados desde Blender) |
@@ -496,3 +496,13 @@ Cosas que el plan no fijaba. Cámbialas si no te convencen.
 - Da experiencia cualquier enemigo que muere, también el volátil que explota contra la torre (como en Odin).
 - La experiencia se guarda en centésimas enteras, así los porcentajes se acumulan sin errores de redondeo.
 - Cada nivel ganado da un punto y lo avisa en pantalla («Level N! +1 skill point»). La barra va arriba, en el centro, y muestra el total y la meta del nivel.
+
+### Paso 11
+
+- Las 29 habilidades están en `scripts/skills.gd` (una tabla en código, no un recurso `.tres`). La pantalla es `scripts/skill_screen.gd`; el juego queda en pausa mientras está abierta.
+- Las ventajas se calculan a partir de las habilidades aprendidas, en vez de sumar y restar valores: así no se descuadran al devolver puntos.
+- Se abre con K en el turno del jugador o entre rondas, y sola al ganar una ronda con puntos. Se cierra con K, Esc o la X. Al abrirse, el árbol entero cabe en la ventana.
+- Aprender se puede en cualquiera de esos momentos; devolver, solo entre rondas (D11).
+- «+1 de daño» (Sharp Vengeance) afecta a las cartas de ataque, no a las de área. Spike Walls daña solo al que golpea cuerpo a cuerpo, no al láser de la reina.
+- Field Medic repara al empezar cada turno. Battle Planning (D8) añade una sexta carta a la mano.
+- Las habilidades que desbloquean cartas ya se pueden aprender; las cartas entran al mazo en el paso 12.
