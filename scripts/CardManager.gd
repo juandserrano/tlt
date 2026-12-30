@@ -18,7 +18,8 @@ var card_scene: PackedScene = preload("res://scenes/Card.tscn")
 #########################################
 ########    DRAW DECK    ################
 #########################################
-@export var deck: DeckResource = preload("res://resources/decks/provisional.tres")
+# The current round's deck
+var deck: DeckResource
 # CardType of each card waiting to be drawn; the last one is the top
 var draw_pile: Array[int] = []
 
@@ -57,8 +58,7 @@ func _ready() -> void:
 	# Initialize the grid
 	initialize_grid()
 	
-	draw_pile = deck.card_types()
-	draw_pile.shuffle()
+	setup_round(LevelResource.for_round(1).deck)
 	hud.discard_pile_pressed.connect(_on_discard_pile_pressed)
 
 var targeting_mode_card: Card = null
@@ -127,6 +127,19 @@ func clear_selection() -> void:
 		currently_selected_card.deselect()
 		currently_selected_card = null
 	cancel_targeting()
+
+# Takes the cards back and shuffles a fresh deck
+func setup_round(round_deck: DeckResource) -> void:
+	end_turn()
+	for card in player_hand.duplicate():
+		remove_card_from_grid(card)
+		card.queue_free()
+	deck = round_deck
+	draw_pile = deck.card_types()
+	draw_pile.shuffle()
+	discard_pile.clear()
+	actions_used = 0
+	discards_used = 0
 
 func start_player_turn() -> void:
 	actions_used = 0

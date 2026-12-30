@@ -5,7 +5,10 @@ class_name EnemyManager extends Node
 
 @onready var hex_grid = get_node("/root/Game/World/HexGrid")
 var enemies_in_play: Array[Enemy]
-var enemy_bag: Array[Enemy]
+# The round being played, and the enemies (EnemyClass) still to come
+var level: LevelResource
+var bag: Array[int] = []
+var opening_wave_pending: bool = false
 static var hovered_enemy: Enemy
 var enemies_container: Node3D # Container to hold all enemy scene instances
 var enemy_scene: PackedScene = preload("res://scenes/enemy.tscn")
@@ -19,7 +22,8 @@ var flying_text_scene = preload("res://scenes/FlyingText.tscn")
 
 const sound_falling_impact = preload("res://resources/sounds/falling_impact.wav")
 
-const SPAWN_RADIUS: int = 10
+const SPAWN_RADIUS: int = 12
+const WAVE_SIZE: int = 3
 
 enum EnemyClass {
 	Pawn,
@@ -48,15 +52,42 @@ func _on_enemy_died(enemy: Enemy):
 		enemies_in_play.erase(enemy)
 		enemy.shrink_and_free_enemy()
 	
-func spawn_round_wave(round_number: int):
-	var tween = create_tween()
-	if round_number == 1:
-		for i in range(3):
-			tween.tween_callback(func():
-				spawn_enemy_of_class(EnemyClass.values().pick_random())
-			)
+# Empties the board and fills the bag
+func setup_round(number: int) -> void:
+	for enemy in enemies_in_play:
+		enemy.queue_free()
+	enemies_in_play.clear()
+	level = LevelResource.for_round(number)
+	bag = level.bag()
+	bag.shuffle()
+	opening_wave_pending = true
+
+# Nothing left on the board nor in the bag
+func is_cleared() -> bool:
+	return enemies_in_play.is_empty() and bag.is_empty() and not opening_wave_pending
+
+# Takes the next wave out of the bag
+func draw_wave() -> Array[int]:
+	var wave: Array[int] = []
+	if opening_wave_pending:
+		opening_wave_pending = false
+		for kind in level.opening_wave():
+			if bag.has(kind):
+				bag.erase(kind)
+				wave.append(kind)
+	else:
+		while wave.size() < WAVE_SIZE and not bag.is_empty():
+			wave.append(bag.pop_back())
+	return wave
+
+func spawn_round_wave():
+	var wave := draw_wave()
+	if not wave.is_empty():
+		var tween = create_tween()
+		for kind in wave:
+			tween.tween_callback(spawn_enemy_of_class.bind(kind))
 			tween.tween_interval(0.2)
-	await tween.finished
+		await tween.finished
 	
 	GameManager.state = GameManager.GameState.PlayerTurn
 
@@ -82,8 +113,8 @@ func spawn_enemy_of_class(enemy_class: EnemyClass) -> void:
 			enemy.res = preload("res://resources/enemies/king.tres")
 	
 	enemies_container.add_child(enemy)
+	var spawn_pos = get_free_spawn_tile()
 	enemies_in_play.append(enemy)
-	var spawn_pos = get_random_free_hex_at_distance(SPAWN_RADIUS)
 	enemy.spawn_above_ground(spawn_pos.x, spawn_pos.y)
 
 # Called when the node enters the scene tree for the first time.
@@ -100,6 +131,16 @@ func _ready() -> void:
 	enemies_container = Node3D.new()
 	enemies_container.name = "EnemiesContainer"
 	add_child(enemies_container)
+	setup_round(1)
+
+# A free tile on the spawn ring, or on the next ring out if that one is full
+func get_free_spawn_tile() -> Vector2i:
+	for distance in range(SPAWN_RADIUS, hex_grid.grid_radius + 1):
+		var tile := get_random_free_hex_at_distance(distance)
+		if tile != Vector2i.ZERO:
+			return tile
+	push_warning("No free tile to spawn on")
+	return Vector2i.ZERO
 
 # Get a random hexagonal coordinate at exactly 'distance' tiles from origin (0, 0)
 func get_random_free_hex_at_distance(distance: int) -> Vector2i:
@@ -117,7 +158,7 @@ func get_random_free_hex_at_distance(distance: int) -> Vector2i:
 	if possible_coords.size() > 0:
 		return possible_coords[randi() % possible_coords.size()]
 	else:
-		return Vector2i(0, 0) # Fallback (shouldn't happen for distance > 0)
+		return Vector2i.ZERO # the ring is full
 	
 func is_tile_occupied(q: int, r: int) -> bool:
 	for enemy in enemies_in_play:

@@ -118,6 +118,9 @@ func clear_board() -> void:
 	for enemy in em.enemies_in_play:
 		enemy.free()
 	em.enemies_in_play.clear()
+	# Keep enemies to come, so an empty board does not win the round mid-test
+	while em.bag.size() < 30:
+		em.bag.append(PAWN)
 	for card in cm.player_hand.duplicate():
 		cm.remove_card_from_grid(card)
 		card.free()

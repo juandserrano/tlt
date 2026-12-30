@@ -14,6 +14,8 @@ const MESSAGE_SECONDS: float = 2.0
 @onready var health_label: Label = $Health
 @onready var game_over_screen: Control = $GameOver
 @onready var restart_button: Button = $GameOver/Restart
+@onready var round_label: Label = $Round
+@onready var round_complete_screen: Control = $RoundComplete
 
 var message_tween: Tween
 
@@ -24,6 +26,16 @@ func _ready() -> void:
 func set_health(current: int, maximum: int) -> void:
 	health_label.text = "Tower health: %d/%d" % [current, maximum]
 	health_label.modulate = Color.WHITE if current > maximum / 4.0 else Color(1, 0.4, 0.4)
+
+func set_round(number: int, enemies_to_come: int) -> void:
+	round_label.text = "Round %d - Enemies to come: %d" % [number, enemies_to_come]
+
+func show_round_complete() -> void:
+	message_label.text = ""
+	round_complete_screen.visible = true
+
+func hide_round_complete() -> void:
+	round_complete_screen.visible = false
 
 func show_game_over() -> void:
 	message_label.text = ""

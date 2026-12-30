@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="LevelResource" format=3]
+
+[ext_resource type="Script" path="res://scripts/level_resource.gd" id="1_level"]
+[ext_resource type="Resource" path="res://resources/decks/round_4.tres" id="2_deck"]
+
+[resource]
+script = ExtResource("1_level")
+deck = ExtResource("2_deck")
+pawn = 15
+knight = 10
+bishop = 8
+queen = 1
+king = 1
+start_pawn = 3
+start_knight = 2
+start_bishop = 1
