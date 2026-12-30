@@ -113,6 +113,8 @@ func click(pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 # Empties board, hand and fog so each case starts from a known position
 func clear_board() -> void:
 	cm.end_turn()
+	cm.actions_used = 0
+	cm.discards_used = 0
 	for enemy in em.enemies_in_play:
 		enemy.free()
 	em.enemies_in_play.clear()
@@ -136,6 +138,11 @@ func place_enemy(cls: int, q: int, r: int):
 	return enemy
 
 func give_card(type: int):
+	# A full hand makes room by dropping its first card
+	if cm.get_next_available_slot() < 0:
+		var old = cm.player_hand[0]
+		cm.remove_card_from_grid(old)
+		old.free()
 	var slot: int = cm.get_next_available_slot()
 	await cm.draw_card_to_slot(type, slot)
 	await frames(2)

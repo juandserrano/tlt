@@ -234,6 +234,7 @@ func finish_special_attack(pos: Vector3):
 
 func _on_special_attack_button_pressed():
 	if spent or not card_manager.can_act(): return
+	if not card_manager.try_use_action(): return
 	do_special_attack()
 	if card_type == CardManager.CardType.Landmines or card_type == CardManager.CardType.Moat:
 		card_manager.destroy_card_after_use(self)
@@ -249,5 +250,6 @@ func spawn_arrow(target_enemy: Enemy):
 
 func attack_enemy(enemy: Enemy):
 	if spent or not card_manager.can_target(card_type, enemy): return
+	if not card_manager.try_use_action(): return
 	spawn_arrow(enemy)
 	card_manager.destroy_card_after_use(self)

@@ -18,13 +18,19 @@ var card_scene: PackedScene = preload("res://scenes/Card.tscn")
 #########################################
 ########    DRAW DECK    ################
 #########################################
+@export var deck: DeckResource = preload("res://resources/decks/provisional.tres")
+# CardType of each card waiting to be drawn; the last one is the top
+var draw_pile: Array[int] = []
 
 #########################################
 ########    PLAYER HAND  ################
 #########################################
 var player_hand: Array[Card]
 var cards_for_discard: Array[Card]
-var max_discards: int = 2
+const MAX_ACTIONS: int = 2
+var actions_used: int = 0
+var max_discards: int = 1
+var discards_used: int = 0
 var currently_selected_card: Card = null
 
 # Grid positioning system
@@ -38,7 +44,7 @@ var camera: Camera3D = null # Reference to the main camera for raycasting
 #########################################
 ########   DISCARD PILE  ################
 #########################################
-var discard_pile: Array[Card]
+var discard_pile: Array[int] = []
 
 # Called when the node enters the scene tree for the first time.
 func _ready() -> void:
@@ -51,10 +57,9 @@ func _ready() -> void:
 	# Initialize the grid
 	initialize_grid()
 	
-	# Position existing cards in the scene
-	await get_tree().process_frame # Wait for cards to be ready
-	# position_existing_cards()
-	draw_cards_to_available_slots()
+	draw_pile = deck.card_types()
+	draw_pile.shuffle()
+	hud.discard_pile_pressed.connect(_on_discard_pile_pressed)
 
 var targeting_mode_card: Card = null
 var targeting_input_cooldown: int = 0
@@ -123,6 +128,31 @@ func clear_selection() -> void:
 		currently_selected_card = null
 	cancel_targeting()
 
+func start_player_turn() -> void:
+	actions_used = 0
+	discards_used = 0
+	fill_hand()
+
+# Takes one of the turn's actions, or says there are none left
+func try_use_action() -> bool:
+	if actions_used >= MAX_ACTIONS:
+		hud.show_message("No actions left!")
+		return false
+	actions_used += 1
+	return true
+
+# Draws until the hand is full, reshuffling the discard pile when the deck runs out
+func fill_hand() -> void:
+	while true:
+		var slot = get_next_available_slot()
+		if slot < 0: return
+		if draw_pile.is_empty():
+			if discard_pile.is_empty(): return
+			draw_pile = discard_pile.duplicate()
+			discard_pile.clear()
+			draw_pile.shuffle()
+		await draw_card_to_slot(draw_pile.pop_back(), slot)
+
 # Nothing stays selected or marked once the turn is over
 func end_turn() -> void:
 	clear_selection()
@@ -143,6 +173,8 @@ func _process(_delta: float) -> void:
 			hex_grid.highlight_tiles(coord, targeting_mode_card.card_resource.area_radius)
 	
 	update_target_markers()
+	hud.set_turn_info(MAX_ACTIONS - actions_used, draw_pile.size(), discard_pile.size(),
+		GameManager.state == GameManager.GameState.PlayerTurn)
 
 # Marks every enemy the selected card can hit, and the one under the pointer
 func update_target_markers() -> void:
@@ -167,9 +199,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.is_action_pressed("Execute Discard"):
 			if can_act(): discard_cards()
 			get_viewport().set_input_as_handled()
-		elif event.is_action_pressed("Draw"):
-			if can_act(): draw_cards_to_available_slots()
-			get_viewport().set_input_as_handled()
 		return
 	
 	# Only process mouse button press events
@@ -180,7 +209,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if targeting_mode_card != null:
 		if event.button_index == MOUSE_BUTTON_LEFT and targeting_input_cooldown == 0:
 			var ground_click_pos = get_ground_position_at(event.position)
-			if ground_click_pos != null:
+			if ground_click_pos != null and try_use_action():
 				var card := targeting_mode_card
 				card.finish_special_attack(ground_click_pos)
 				cancel_targeting()
@@ -251,14 +280,6 @@ func get_enemies_at(screen_pos: Vector2) -> Array[Enemy]:
 			found.append(result.collider)
 		excluded.append(result.rid)
 	return found
-
-func draw_cards_to_available_slots():
-	while true:
-		var slot = get_next_available_slot()
-		if slot < 0: return
-		# For now pick random card
-		var cType = CardType.values().pick_random()
-		await draw_card_to_slot(cType, slot)
 
 func draw_card_to_slot(card_type: CardType, slot: int):
 	var card: Card = card_scene.instantiate()
@@ -365,6 +386,7 @@ func remove_card_from_grid(card: Card) -> void:
 	player_hand.erase(card)
 
 func destroy_card_after_use(card: Card):
+	discard_pile.append(card.card_type)
 	remove_card_from_grid(card)
 	cards_for_discard.erase(card)
 	if currently_selected_card == card:
@@ -379,14 +401,20 @@ func position_cards() -> void:
 		if card.grid_slot_index >= 0 and card.grid_slot_index < card_grid_slots.size():
 			card.position = card.base_position
 
+# Throws away the marked cards and draws their replacements
 func discard_cards():
-	print(cards_for_discard)
-	for i in range(len(cards_for_discard) - 1, -1, -1):
-		var card = cards_for_discard[i]
-		discard_pile.append(card)
-		remove_card_from_grid(card) # Remove from grid tracking
-		card.destroy()
-		cards_for_discard.remove_at(i)
+	if not can_act() or cards_for_discard.is_empty(): return
+	discards_used += cards_for_discard.size()
+	for card in cards_for_discard.duplicate():
+		destroy_card_after_use(card)
+	fill_hand()
+
+func _on_discard_pile_pressed() -> void:
+	if not can_act(): return
+	if cards_for_discard.is_empty():
+		hud.show_message("Right-click a card to mark it for discard")
+	else:
+		discard_cards()
 
 # Handle card selection - ensures only one card is selected at a time
 func select_card_for_play(card: Card) -> void:
@@ -421,8 +449,13 @@ func select_card_for_discard(card: Card) -> void:
 		cards_for_discard.erase(card)
 		return
 	
-	# Only check max limit when trying to select a new card
-	if len(cards_for_discard) > max_discards - 1: return
+	# Limits only apply when marking another card
+	if actions_used > 0:
+		hud.show_message("You can't discard after playing a card")
+		return
+	if discards_used + cards_for_discard.size() >= max_discards:
+		hud.show_message("Only %d discard per turn" % max_discards)
+		return
 	
 	# Select the new card
 	card.select_for_discard()

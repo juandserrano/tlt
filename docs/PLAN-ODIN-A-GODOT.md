@@ -254,7 +254,7 @@ Para todas las pruebas automáticas (nuevas, en `tests/`, con el mismo estilo qu
 - **Prueba automática:** enemigos en el área y sobre tierra: todos reciben daño; daño a la torre.
 - **A mano:** minas con muchos peones; cañón junto a la torre.
 
-### Paso 3 — Mazo, descarte y acciones por turno (L)
+### Paso 3 — Mazo, descarte y acciones por turno (L) — ✅ Hecho
 - **Notarás:** mazo y pila de descarte visibles, la mano se rellena sola, 2 acciones por turno, 1 descarte.
 - **Depende de:** paso 1 (D1).
 - **Archivos:** `CardManager.gd`, nuevo recurso de mazos (copia de `levels.json`), `game.tscn`, `project.godot` (acción Q).
@@ -438,3 +438,12 @@ Cosas que el plan no fijaba. Cámbialas si no te convencen.
 - Las minas hacen el daño al instante; las explosiones son solo visuales.
 - El halo daña a cada enemigo cuando el anillo llega a él, una sola vez.
 - Tierra y hierba solo se distinguen por las briznas de hierba (los colores de casilla no se ven, por la misma razón). No lo he cambiado.
+
+### Paso 3
+
+- Los mazos por ronda están en `resources/decks/round_1.tres` a `round_4.tres` y se pueden editar en el inspector. Aún no se usan.
+- Hasta que haya rondas (paso 5) se juega con `provisional.tres`: el mazo de la ronda 4 más 1 halo, 1 cañón, 1 foso y 1 minas (20 cartas), porque ya salen todos los enemigos.
+- Las cartas jugadas, las descartadas y la niebla van a la pila de descarte; cuando el mazo se vacía, se baraja y vuelve.
+- Una carta usa la acción al hacer efecto, no al seleccionarla. El halo la usa al abrir el medidor, aunque falles.
+- El descarte se reemplaza al momento. No se puede descartar después de haber jugado una carta.
+- La mano se rellena al empezar tu turno.

@@ -59,6 +59,8 @@ func do_spawn_phase():
 	if spawning_wave: return
 	spawning_wave = true
 	await enemy_manager.spawn_round_wave(round_number)
+	if state == GameState.PlayerTurn:
+		card_manager.start_player_turn()
 	spawning_wave = false
 
 func do_player_turn():
