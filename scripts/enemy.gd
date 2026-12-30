@@ -9,6 +9,9 @@ var attack_damage: int
 var shoring_turns: int = 0
 var shoring_tile: Vector2i
 var move_tween: Tween
+# Charging the laser: it fires on the enemy's next turn
+var is_charging: bool = false
+var charge_beam: MeshInstance3D
 var current_health: int
 var evade_probability: float
 # Damage already on its way (arrows in flight)
@@ -99,6 +102,7 @@ func fall_after_spawn():
 	)
 
 func shrink_and_free_enemy():
+	stop_charging()
 	# Shrink and delete
 	var tween = create_tween()
 	tween.tween_property(self, "scale", Vector3(0.001, 0.001, 0.001), 0.2)
@@ -154,3 +158,36 @@ func set_marker(value: Marker) -> void:
 	marker_mesh.visible = marker != Marker.NONE
 	marker_mesh.mesh.material.albedo_color = Color.WHITE if marker == Marker.HOVERED else Color(1.0, 0.8, 0.0)
 	marker_mesh.scale = Vector3.ONE * (1.25 if marker == Marker.HOVERED else 1.0)
+
+# Where the laser leaves the piece and where it lands, in board coordinates
+const LASER_HEIGHT := Vector3(0, 1.2, 0)
+
+func start_charging() -> void:
+	is_charging = true
+	# A thin pulsing line warns of the shot
+	charge_beam = make_beam(position + LASER_HEIGHT, LASER_HEIGHT, 0.04, Color(1, 0.15, 0.1, 0.7))
+	charge_beam.top_level = true # its transform is in board coordinates
+	add_child(charge_beam)
+	var pulse := charge_beam.create_tween().set_loops()
+	pulse.tween_property(charge_beam, "transparency", 0.7, 0.4)
+	pulse.tween_property(charge_beam, "transparency", 0.0, 0.4)
+
+func stop_charging() -> void:
+	is_charging = false
+	if charge_beam:
+		charge_beam.queue_free()
+		charge_beam = null
+
+static func make_beam(from: Vector3, to: Vector3, width: float, color: Color) -> MeshInstance3D:
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.albedo_color = color
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(width, width, from.distance_to(to))
+	mesh.material = material
+	var beam := MeshInstance3D.new()
+	beam.mesh = mesh
+	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	beam.transform = Transform3D(Basis.looking_at(to - from), (from + to) / 2.0)
+	return beam

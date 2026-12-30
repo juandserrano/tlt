@@ -283,7 +283,7 @@ Para todas las pruebas automáticas (nuevas, en `tests/`, con el mismo estilo qu
 - **Prueba automática:** casillas y daño por tipo; dos turnos de foso; el que llega no ataca hasta el turno siguiente.
 - **A mano:** dejar que cada tipo llegue a la torre.
 
-### Paso 7 — Láser de la reina (S)
+### Paso 7 — Láser de la reina (S) — ✅ Hecho
 - **Notarás:** la reina avisa ("CHARGING!") y dispara al turno siguiente.
 - **Depende de:** paso 6.
 - **Archivos:** `enemy.gd`, `EnemyManager.gd`, efecto nuevo.
@@ -470,3 +470,9 @@ Cosas que el plan no fijaba. Cámbialas si no te convencen.
 - Una pieza rápida avanza hasta el borde del foso y empieza a rellenarlo ese mismo turno.
 - Solo el primer paso puede ser lateral; los siguientes tienen que acercar a la torre.
 - El caballo que esquiva da un solo paso y nunca entra en un foso ni lo rellena.
+
+### Paso 7
+
+- 30 % por turno de ponerse a cargar, también si está junto a la torre o llenando un foso. Dispara en su turno siguiente y ese turno no se mueve.
+- Mientras carga, una línea roja la une con la torre (además del "CHARGING!").
+- Las cartas no interrumpen la carga: hay que matarla. La niebla no la frena.

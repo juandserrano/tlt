@@ -9,6 +9,8 @@ var enemies_in_play: Array[Enemy]
 var level: LevelResource
 var bag: Array[int] = []
 var opening_wave_pending: bool = false
+# Chance each turn that a piece with a laser stops to charge it
+var laser_chance: float = 0.3
 static var hovered_enemy: Enemy
 var enemies_container: Node3D # Container to hold all enemy scene instances
 var enemy_scene: PackedScene = preload("res://scenes/enemy.tscn")
@@ -183,6 +185,16 @@ func knight_evade(knight: Enemy):
 		knight.move_along([tile] as Array[Vector2i])
 
 func try_to_move_enemy(enemy: Enemy):
+	if enemy.is_charging:
+		fire_laser(enemy)
+		await get_tree().create_timer(0.5).timeout
+		return
+	if enemy.res.laser_damage > 0 and randf() < laser_chance:
+		enemy.start_charging()
+		show_text(enemy.global_position, "CHARGING!", Color.RED)
+		await get_tree().create_timer(0.3).timeout
+		return
+	
 	if enemy.shoring_turns > 0:
 		keep_shoring(enemy)
 		return
@@ -212,6 +224,18 @@ func try_to_move_enemy(enemy: Enemy):
 	if not path.is_empty():
 		enemy.move_along(path)
 		await get_tree().create_timer(0.1).timeout
+
+# Hits the tower from wherever the piece stands
+func fire_laser(enemy: Enemy) -> void:
+	enemy.stop_charging()
+	var impact := player_tower.position + Enemy.LASER_HEIGHT
+	var beam := Enemy.make_beam(enemy.position + Enemy.LASER_HEIGHT, impact, 0.25, Color(1, 0.4, 0.3, 0.9))
+	add_child(beam)
+	var fade := beam.create_tween()
+	fade.tween_interval(0.3)
+	fade.tween_property(beam, "transparency", 1.0, 0.4)
+	fade.tween_callback(beam.queue_free)
+	Signals.enemy_attacked_player.emit(enemy, impact, enemy.res.laser_damage)
 
 # Filling in a moat tile costs this turn and the next one
 func start_shoring(enemy: Enemy, tile: Vector2i) -> void:

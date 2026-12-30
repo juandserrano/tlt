@@ -54,6 +54,7 @@ func load_game() -> void:
 	current_scene = game
 	await process_frame
 	bind_nodes()
+	em.laser_chance = 0.0 # queens only charge when a test asks for it
 	await wait_for_player_turn()
 	await secs(1.0) # let the opening hand arrive
 
