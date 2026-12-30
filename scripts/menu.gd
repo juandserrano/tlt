@@ -93,7 +93,7 @@ func _root_page() -> void:
 		_button("Main menu", to_main_menu)
 	_button("Quit", func(): get_tree().quit())
 	if in_game:
-		_label("The game saves itself between rounds. Loading restarts the saved round.", 20, Color.LIGHT_GRAY)
+		_label("The game saves itself between rounds. Loading restarts the saved round.\nH: enemy health   |   K: skills   |   Wheel: zoom", 20, Color.LIGHT_GRAY)
 
 func _new_page() -> void:
 	_label("Name of your save", 28, Color.WHITE)

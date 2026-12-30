@@ -3,6 +3,7 @@ class_name EnemyManager extends Node
 @export var player_tower: Player
 
 @onready var hex_grid = get_node("/root/Game/World/HexGrid")
+@onready var card_manager: CardManager = get_node("/root/Game/CardManager")
 var enemies_in_play: Array[Enemy]
 # The round being played, and the enemies (EnemyClass) still to come
 var level: LevelResource
@@ -11,6 +12,8 @@ var bag: Array[int] = []
 var opening_wave_pending: bool = false
 # Chance each turn that a piece with a laser stops to charge it
 var laser_chance: float = 0.3
+# H shows every enemy's health; otherwise only the one under the pointer
+var show_all_health: bool = false
 static var hovered_enemy: Enemy
 var enemies_container: Node3D # Container to hold all enemy scene instances
 var enemy_scene: PackedScene = preload("res://scenes/enemy.tscn")
@@ -346,6 +349,18 @@ func _on_enemy_damaged(enemy: Enemy, amount: int):
 	show_text(enemy.global_position, String.num(amount, 0), Color.DARK_ORANGE)
 
 # Text that pops out of a point of the board and fades away
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event.pressed and not event.echo and event.keycode == KEY_H:
+		show_all_health = not show_all_health
+		get_viewport().set_input_as_handled()
+
+# What fog hides shows nothing
+func _process(_delta: float) -> void:
+	var under: Array = card_manager.get_enemies_at(card_manager.hover_position)
+	var pointed = under[0] if not under.is_empty() else null
+	for enemy in enemies_in_play:
+		enemy.show_health((show_all_health or enemy == pointed) and not is_hidden(enemy))
+
 func show_text(at: Vector3, message: String, color: Color):
 	var text: Label3D = flying_text_scene.instantiate()
 	add_child(text)

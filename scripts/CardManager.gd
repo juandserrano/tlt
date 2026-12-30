@@ -111,6 +111,8 @@ func start_halo_qte(card: Card):
 
 func _on_halo_qte_result(success: bool, resource: CardResource):
 	is_qte_active = false
+	var above: Vector3 = player.position + Vector3(0, 4.5, 0)
+	enemy_manager.show_text(above, "CRITICAL!" if success else "MISS!", Color.GOLD if success else Color.RED)
 	if success:
 		resource.halo()
 	else:
