@@ -178,36 +178,68 @@ func is_hidden(enemy: Enemy) -> bool:
 # A dodging knight only moves: nothing may hurt the tower during the player's turn
 func knight_evade(knight: Enemy):
 	show_text(knight.global_position, "Dodged!", Color.SKY_BLUE)
-	step_towards_tower(knight)
+	var tile = next_step(knight.current_tile, false, false)
+	if tile != null:
+		knight.move_along([tile] as Array[Vector2i])
 
 func try_to_move_enemy(enemy: Enemy):
+	if enemy.shoring_turns > 0:
+		keep_shoring(enemy)
+		return
+	
 	#Check if enemy is at striking distance from player
 	if hex_distance(enemy.current_tile, player_tower.current_tile) <= TOWER_REACH:
 		enemy.melee_attack_player()
 		await get_tree().create_timer(0.1).timeout
 		return
 	
-	if step_towards_tower(enemy):
+	# Up to as many tiles as the piece covers; arriving does not let it attack yet
+	var path: Array[Vector2i] = []
+	var at := enemy.current_tile
+	for step in enemy.moves_per_turn:
+		if hex_distance(at, player_tower.current_tile) <= TOWER_REACH:
+			break
+		# Only the first step may go sideways around a crowd
+		var tile = next_step(at, step > 0, true)
+		if tile == null:
+			break
+		if hex_grid.is_moat(tile):
+			start_shoring(enemy, tile)
+			break
+		path.append(tile)
+		at = tile
+	
+	if not path.is_empty():
+		enemy.move_along(path)
 		await get_tree().create_timer(0.1).timeout
 
-# Moves to the free neighbor closest to the tower. Returns false if it cannot.
-func step_towards_tower(enemy: Enemy) -> bool:
-	var sorted_neighbors = get_neighbors_sorted_by_distance(enemy.current_tile, player_tower.current_tile)
-	
-	# Try each neighbor in order of closeness to target
-	for neighbor in sorted_neighbors:
+# Filling in a moat tile costs this turn and the next one
+func start_shoring(enemy: Enemy, tile: Vector2i) -> void:
+	enemy.shoring_tile = tile
+	enemy.shoring_turns = 1
+	show_text(enemy.global_position, "Shoring!", Color.LIGHT_GRAY)
+
+func keep_shoring(enemy: Enemy) -> void:
+	enemy.shoring_turns -= 1
+	show_text(enemy.global_position, "Shoring!", Color.LIGHT_GRAY)
+	if enemy.shoring_turns == 0:
+		hex_grid.set_tile_as_moat(enemy.shoring_tile, false)
+
+# The free neighbor closest to the tower, or null if there is none
+func next_step(from: Vector2i, only_closer: bool, may_enter_moat: bool):
+	var tower_tile := player_tower.current_tile
+	for neighbor in get_neighbors_sorted_by_distance(from, tower_tile):
 		# The tiles around the tower belong to the tower
-		if hex_distance(neighbor, player_tower.current_tile) < TOWER_REACH:
+		if hex_distance(neighbor, tower_tile) < TOWER_REACH:
+			continue
+		if only_closer and hex_distance(neighbor, tower_tile) >= hex_distance(from, tower_tile):
 			continue
 		if is_tile_occupied(neighbor.x, neighbor.y):
 			continue
-		if hex_grid and hex_grid.is_moat(neighbor):
-			# Shore up the tile (remove moat); the enemy stays still
-			hex_grid.set_tile_as_moat(neighbor, false)
-			return true
-		enemy.move_to_tile(neighbor.x, neighbor.y)
-		return true
-	return false
+		if not may_enter_moat and hex_grid.is_moat(neighbor):
+			continue
+		return neighbor
+	return null
 
 func enemies_move_or_attack():
 	# Iterate a copy: enemies can die while we are awaiting

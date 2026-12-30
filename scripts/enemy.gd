@@ -4,6 +4,11 @@ extends Node3D
 @export var res: EnemyResource
 var max_health: int
 var moves_per_turn: int
+var attack_damage: int
+# Turns still to spend filling in the moat tile ahead
+var shoring_turns: int = 0
+var shoring_tile: Vector2i
+var move_tween: Tween
 var current_health: int
 var evade_probability: float
 # Damage already on its way (arrows in flight)
@@ -34,6 +39,8 @@ func _ready() -> void:
 	max_health = res.max_health
 	current_health = max_health
 	evade_probability = res.evade_probability
+	moves_per_turn = res.moves_per_turn
+	attack_damage = res.attack_damage
 	# Set up input handling
 	set_process_input(true)
 
@@ -51,18 +58,17 @@ func setup_collision_box():
 	# Center the collision shape on the mesh
 	$CollisionShape3D.position = aabb.get_center()
 	
-func move_to_tile(q: int, r: int):
-	# Update tile position
-	current_tile = Vector2i(q, r)
-	# Get world position for this tile
-	var world_pos = grid.axial_to_world(q, r)
-	
-	# Animate to the new position
-	var tween = create_tween()
-	tween.set_ease(Tween.EASE_IN_OUT)
-	tween.set_trans(Tween.TRANS_CUBIC)
-	tween.tween_property(self, "position", world_pos, 0.3)
-	await tween.finished
+# Walks tile by tile; the enemy counts as being on the last one at once
+func move_along(path: Array[Vector2i]):
+	current_tile = path.back()
+	if move_tween:
+		move_tween.kill()
+	move_tween = create_tween()
+	move_tween.set_ease(Tween.EASE_IN_OUT)
+	move_tween.set_trans(Tween.TRANS_CUBIC)
+	var seconds := 0.3 if path.size() == 1 else 0.2
+	for tile in path:
+		move_tween.tween_property(self, "position", grid.axial_to_world(tile.x, tile.y), seconds)
 
 	
 func spawn_above_ground(q: int, r: int):
@@ -116,7 +122,7 @@ func melee_attack_player():
 	
 	var tween = create_tween()
 	tween.tween_property(self, "position", target_pos, 0.1)
-	Signals.enemy_attacked_player.emit(self, target_pos, 1)
+	Signals.enemy_attacked_player.emit(self, target_pos, attack_damage)
 	tween.tween_property(self, "position", starting_pos, 0.1)
 
 func take_damage(amount: int):
