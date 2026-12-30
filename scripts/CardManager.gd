@@ -31,6 +31,8 @@ var cards_for_discard: Array[Card]
 const BASE_ACTIONS: int = 2
 const BASE_DISCARDS: int = 1
 const BASE_HAND: int = 5
+# Width each pile takes at the sides of the window
+const PILE_MARGIN: float = 220.0
 var actions_used: int = 0
 var discards_used: int = 0
 var currently_selected_card: Card = null
@@ -39,7 +41,6 @@ var currently_selected_card: Card = null
 var card_container: Control = null
 var grid_columns: int = BASE_HAND
 var card_spacing: Vector2 = Vector2(5, 0) # Horizontal spacing between cards
-var grid_start_position: Vector2 = Vector2(0, 0) # Will be calculated based on container
 var card_grid_slots: Array[Dictionary] = [] # {position: Vector2, card: Card, occupied: bool}
 var camera: Camera3D = null # Reference to the main camera for raycasting
 
@@ -59,6 +60,7 @@ func _ready() -> void:
 	# Initialize the grid
 	initialize_grid()
 	player.skills_changed.connect(_on_skills_changed)
+	get_viewport().size_changed.connect(_place_slots)
 	
 	setup_round(LevelResource.for_round(1).deck)
 	hud.discard_pile_pressed.connect(_on_discard_pile_pressed)
@@ -364,20 +366,29 @@ func get_card_resource(card_type: CardType) -> CardResource:
 # Initialize grid slots
 func initialize_grid() -> void:
 	card_grid_slots.clear()
-	
-	# Calculate starting position (centered in container)
-	var card_size = Vector2(150, 214) # Approximate card size
-	var total_width = (card_size.x * grid_columns) + (card_spacing.x * (grid_columns - 1))
-	grid_start_position = Vector2((card_container.size.x - total_width) / 2.0, 0)
-	
-	# Create grid slots
 	for i in range(grid_columns):
-		var slot_position = grid_start_position + Vector2(i * (card_size.x + card_spacing.x), 0)
 		card_grid_slots.append({
-			"position": slot_position,
+			"position": _slot_position(i),
 			"card": null,
 			"occupied": false
 		})
+
+# Centered in the container. In a narrow window the cards close up so a big
+# hand stays clear of the deck and discard piles.
+func _slot_position(index: int) -> Vector2:
+	var card_width := 150.0
+	var room: float = card_container.get_viewport_rect().size.x - 2 * PILE_MARGIN
+	var step: float = minf(card_width + card_spacing.x, (room - card_width) / (grid_columns - 1))
+	var total_width := card_width + step * (grid_columns - 1)
+	return Vector2((card_container.size.x - total_width) / 2.0 + index * step, 0)
+
+func _place_slots() -> void:
+	for i in card_grid_slots.size():
+		card_grid_slots[i]["position"] = _slot_position(i)
+		var card: Card = card_grid_slots[i]["card"]
+		if card:
+			card.base_position = card_grid_slots[i]["position"]
+			card.position = card.base_position
 
 # Position existing cards that are already in the scene
 func position_existing_cards() -> void:

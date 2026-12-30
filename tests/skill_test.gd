@@ -135,6 +135,16 @@ func run_tests() -> void:
 	check(hud.actions_label.text == "Actions: 4/4", "the screen says so: " + hud.actions_label.text)
 	var right: float = cm.player_hand.map(func(c): return c.get_global_rect().end.x).max()
 	check(right < hud.discard_button.get_global_rect().position.x, "six cards still fit")
+	root.content_scale_size = Vector2i(1280, 720)
+	root.size = Vector2i(1280, 720)
+	await frames(5)
+	var left: float = cm.player_hand.map(func(c): return c.get_global_rect().position.x).min()
+	right = cm.player_hand.map(func(c): return c.get_global_rect().end.x).max()
+	check(left > hud.get_node("DeckPile").get_global_rect().end.x and right < hud.discard_button.get_global_rect().position.x,
+			"and stay clear of the piles in a 1280 window (%d to %d)" % [left, right])
+	root.content_scale_size = Vector2i(1920, 1080)
+	root.size = Vector2i(1920, 1080)
+	await frames(5)
 
 	print("-- experience and repairs")
 	check(tower.xp_bonus_percent == 30, "two Fast Learners: +30%")
