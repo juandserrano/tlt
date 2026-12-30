@@ -23,6 +23,11 @@ static var state: GameState
 var round_number: int = 1
 var processing_enemies: bool = false
 var spawning_wave: bool = false
+# The slide from a won round to the next one
+var transitioning: bool = false
+const TOWER_LIFT: float = 30.0
+const SLIDE: float = 50.0
+const TRANSITION_STEP: float = 0.4
 
 @onready var hud: HUD = get_node("../HUD")
 @onready var hex_grid: HexGrid = get_node("../World/HexGrid")
@@ -127,7 +132,7 @@ func _process(_delta: float) -> void:
 
 func do_spawn_phase():
 	# Called every frame while Spawning, and the wave takes several frames
-	if spawning_wave: return
+	if spawning_wave or transitioning: return
 	spawning_wave = true
 	# No repairs on a round's first turn, so reloading a save cannot heal
 	var opening := enemy_manager.opening_wave_pending
@@ -153,6 +158,33 @@ func win_round() -> void:
 	if player.skill_points > 0:
 		skill_screen.open()
 
+# The tower lifts off, the view slides to the new map and the tower drops on it
+func advance_round() -> void:
+	if transitioning or state != GameState.RoundWon: return
+	transitioning = true
+	hud.hide_round_complete()
+	var camera = get_node("../Camera3D")
+	var home := player.position
+	await _transition_step(func(y): player.position.y = y, home.y, home.y + TOWER_LIFT)
+	# The tower travels with the view, so it stays in the middle of the screen
+	var travel := func(x):
+		camera.slide = x
+		player.position.x = home.x + x
+	await _transition_step(travel, 0.0, SLIDE)
+	next_round()
+	await _transition_step(travel, -SLIDE, 0.0)
+	await _transition_step(func(y): player.position.y = y, home.y + TOWER_LIFT, home.y)
+	player.position = home
+	camera.shake(0.4)
+	particle_manager.spawn_explosion(home)
+	Audio.play("impact")
+	transitioning = false
+
+func _transition_step(apply: Callable, from: float, to: float) -> void:
+	var tween := create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	tween.tween_method(apply, from, to, TRANSITION_STEP)
+	await tween.finished
+
 # New map, deck and enemies; the tower is repaired
 func next_round() -> void:
 	round_number += 1
@@ -176,7 +208,7 @@ func _input(event: InputEvent) -> void:
 		state = GameState.Resolve
 		get_viewport().set_input_as_handled()
 	elif state == GameState.RoundWon:
-		next_round()
+		advance_round()
 		get_viewport().set_input_as_handled()
 
 func do_enemies_turn():
@@ -209,6 +241,7 @@ func do_resolve_phase() -> void:
 
 
 func _on_player_damaged(player: Player, damage: int):
+	get_tree().call_group("camera", "shake", 0.25)
 	if player.current_health <= 0 and state != GameState.GameOver:
 		end_game()
 	var text: Label3D = flying_text_scene.instantiate()

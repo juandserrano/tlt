@@ -30,6 +30,7 @@ func _explode_and_damage():
 	var particle_manager = get_node("/root/Game/ParticleManager")
 	if particle_manager:
 		particle_manager.spawn_explosion(final_target_pos)
+	get_tree().call_group("camera", "shake", 0.5)
 
 	var hex_grid = get_node("/root/Game/World/HexGrid")
 	var enemy_manager = get_node("/root/Game/EnemyManager")

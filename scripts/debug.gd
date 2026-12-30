@@ -34,7 +34,7 @@ func _input(event: InputEvent) -> void:
 
 # Only between actions: never while enemies are moving or a gauge is open
 func skip_round() -> void:
-	if card_manager.is_qte_active: return
+	if card_manager.is_qte_active or gm.transitioning: return
 	if GameManager.state in [GameManager.GameState.PlayerTurn, GameManager.GameState.RoundWon]:
 		gm.next_round()
 

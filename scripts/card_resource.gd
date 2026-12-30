@@ -111,6 +111,7 @@ func landmines():
 	var hex_grid = root.get_node_or_null("Game/World/HexGrid")
 	var particle_manager = root.get_node_or_null("Game/ParticleManager")
 	var damage: int = melee_damage
+	tree.call_group("camera", "shake", 0.35)
 	var player_tower = root.get_node_or_null("Game/PlayerTower")
 	if player_tower:
 		damage += player_tower.skill_bonus("landmine_damage")

@@ -194,6 +194,7 @@ func fill_hand() -> void:
 			draw_pile = discard_pile.duplicate()
 			discard_pile.clear()
 			draw_pile.shuffle()
+			hud.show_reshuffle()
 		await draw_card_to_slot(draw_pile.pop_back(), slot)
 
 # Nothing stays selected or marked once the turn is over
@@ -330,9 +331,8 @@ func draw_card_to_slot(card_type: CardType, slot: int):
 	card_container.add_child(card)
 	add_card_to_grid(card, slot)
 	
-	# Start card off-screen to the left and slightly up
-	var start_offset = Vector2(-800, -100)
-	card.position = card.base_position + start_offset
+	# It comes out of the draw pile
+	card.global_position = hud.deck_position()
 	
 	# Animate card into position and wait for it to complete
 	await card.animate_draw_to_position()

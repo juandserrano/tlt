@@ -339,7 +339,7 @@ Para todas las pruebas automáticas (nuevas, en `tests/`, con el mismo estilo qu
 - **Prueba automática:** cada acción pide su sonido; con sonido apagado no suena nada.
 - **A mano:** escuchar un turno completo.
 
-### Paso 15 — Acabado visual (M)
+### Paso 15 — Acabado visual (M) — ✅ Hecho
 - **Notarás:** transición de ronda, sacudida, animaciones de cartas, cursor, zoom, fondo.
 - **Depende de:** paso 5 (D9).
 - **Archivos:** `camera.gd`, `game.tscn`, `CardManager.gd`, shaders nuevos (los de Odin sirven de guía, no se copian).
@@ -397,7 +397,7 @@ Origen: `C:\Users\thor\dev\tlt-2d\assets\`. Destino: `resources/`.
 | `sounds/gallop.wav` | Esquiva | 14 | Etiquetado "Marcelo Augusto / Papel Games, 2019". **Licencia desconocida** |
 | `sounds/forest_breath.mp3`, `sounds/iron_at_the_gate.mp3` | Música | 14 | Creados en Suno (enlace dentro del archivo), con tu cuenta como autor. Los derechos dependen del plan de Suno que tenías al crearlos: compruébalo |
 | `textures/skills/*.png` (13) | Iconos del árbol (copiados a `resources/textures/skills/`) | 11 | **Desconocido** |
-| `textures/cursor1.png`, `cursor2.png` | Cursor | 15 | Según el historial, de Gaby: confirma el permiso |
+| `textures/cursor1.png`, `cursor2.png` (copiados a `resources/textures/cursor/`) | Cursor | 15 | Según el historial, de Gaby: confirma el permiso |
 | `models/enemies/pawn_gaby.glb` | Peón nuevo | 16 | Según su nombre e historial, de Gaby: confirma |
 | `models/enemies/queen2.glb`, `king2.glb` | Reina y rey nuevos | 16 | **Desconocido** (exportados desde Blender) |
 | `fonts/Lato-Regular.ttf` | Letra | 4 | Copiada con su licencia OFL (`resources/fonts/Lato-OFL.txt`, de google/fonts) |
@@ -530,3 +530,13 @@ Cosas que el plan no fijaba. Cámbialas si no te convencen.
 - Volúmenes: efectos a -10 dB (el galope a 0 dB, está grabado bajo) y música a -14 dB (el 0,2 de Odin). Reactivar la música no la sube.
 - Una de las dos canciones al azar al arrancar, en bucle, también en el menú.
 - Los `.mp3` (16 MB entre los dos) van por Git LFS; los `.wav` van en Git normal, como `falling_impact.wav`.
+
+### Paso 15
+
+- Transición: la torre sube, la vista se desliza, aparece el mapa nuevo y la torre cae (1,6 s). Mientras dura no responde Espacio, K ni F2.
+- Sacudida al golpear la torre, con flechas, cañón, minas, volátil y caída de piezas. Es un desplazamiento de la vista que vuelve exactamente a su sitio.
+- Zoom con la rueda (D9) entre 45° y 80° de apertura; empieza en 75°.
+- Las cartas salen de la pila del mazo; al rebarajar, unos dorsos pasan del descarte al mazo. El quemado se conserva.
+- Cursor de maza; el punto que hace clic es el centro de la cabeza.
+- Fondo de estrellas con un shader propio; la luz que da al tablero es la del cielo anterior (comparada en píxeles).
+- No se hacen la niebla del borde ni el sol que gira (opcionales en 2.7).

@@ -14,6 +14,7 @@
 [ext_resource type="Script" path="res://scripts/debug.gd" id="12_debug"]
 [ext_resource type="Script" path="res://scripts/skill_screen.gd" id="13_skills"]
 [ext_resource type="Script" path="res://scripts/menu.gd" id="14_menu"]
+[ext_resource type="Shader" path="res://resources/shaders/space_sky.gdshader" id="15_space"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_iywne"]
 render_priority = 0
@@ -31,10 +32,11 @@ size = Vector2(0.005, 0.09)
 transform_format = 1
 mesh = SubResource("QuadMesh_u5sy4")
 
-[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_lnu2h"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_space"]
+shader = ExtResource("15_space")
 
 [sub_resource type="Sky" id="Sky_lbhrr"]
-sky_material = SubResource("ProceduralSkyMaterial_lnu2h")
+sky_material = SubResource("ShaderMaterial_space")
 
 [sub_resource type="Environment" id="Environment_iywne"]
 background_mode = 2

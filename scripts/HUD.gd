@@ -21,6 +21,8 @@ const MESSAGE_SECONDS: float = 2.0
 @onready var points_label: Label = $SkillPoints
 
 var message_tween: Tween
+# Times the discard pile has been shuffled back into the deck
+var reshuffles: int = 0
 
 func _ready() -> void:
 	discard_button.pressed.connect(func(): discard_pile_pressed.emit())
@@ -47,6 +49,28 @@ func set_skill_points(points: int) -> void:
 	points_label.visible = points > 0
 	points_label.text = "Skill Points Available: %d (Press K)" % points
 	points_label.modulate.a = 0.75 + 0.25 * sin(Time.get_ticks_msec() * 0.005)
+
+# Where the draw pile is on screen, for cards to come out of
+func deck_position() -> Vector2:
+	return $DeckPile.get_global_rect().position
+
+# A few card backs cross from the discard pile to the deck
+func show_reshuffle() -> void:
+	reshuffles += 1
+	var from: Vector2 = discard_button.get_global_rect().position
+	for i in 5:
+		var back := Panel.new()
+		back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		back.add_theme_stylebox_override("panel", $DeckPile.get_theme_stylebox("panel"))
+		back.size = $DeckPile.size
+		back.position = from
+		back.visible = false
+		add_child(back)
+		var tween := back.create_tween()
+		tween.tween_interval(0.07 * i)
+		tween.tween_callback(back.show)
+		tween.tween_property(back, "position", deck_position(), 0.35).set_trans(Tween.TRANS_SINE)
+		tween.tween_callback(back.queue_free)
 
 func set_round(number: int, enemies_to_come: int) -> void:
 	round_label.text = "Round %d - Enemies to come: %d" % [number, enemies_to_come]
