@@ -59,6 +59,14 @@ func skill_bonus(effect: String) -> int:
 			total += Skills.ALL[id].value
 	return total
 
+# One card for each card skill; they join the deck when a round is set up
+func unlocked_cards() -> Array[int]:
+	var cards: Array[int] = []
+	for id in skills:
+		if Skills.ALL[id].effect == "card":
+			cards.append(Skills.ALL[id].value)
+	return cards
+
 # Why a skill cannot be learnt, or "" if it can
 func unlock_block_reason(id: String) -> String:
 	var skill = Skills.ALL[id]

@@ -318,7 +318,7 @@ Para todas las pruebas automáticas (nuevas, en `tests/`, con el mismo estilo qu
 - **Prueba automática:** requisitos, coste, devolver, partida nueva a cero, se puede seguir a la ronda siguiente con puntos sin gastar.
 - **A mano:** recorrer el árbol con el ratón.
 
-### Paso 12 — Cartas desbloqueables (S)
+### Paso 12 — Cartas desbloqueables (S) — ✅ Hecho
 - **Notarás:** las habilidades de carta añaden cartas al mazo de la ronda siguiente.
 - **Depende de:** paso 11.
 - **Archivos:** recurso de habilidades, `CardManager.gd`.
@@ -506,3 +506,8 @@ Cosas que el plan no fijaba. Cámbialas si no te convencen.
 - «+1 de daño» (Sharp Vengeance) afecta a las cartas de ataque, no a las de área. Spike Walls daña solo al que golpea cuerpo a cuerpo, no al láser de la reina.
 - Field Medic repara al empezar cada turno. Battle Planning (D8) añade una sexta carta a la mano.
 - Las habilidades que desbloquean cartas ya se pueden aprender; las cartas entran al mazo en el paso 12.
+
+### Paso 12
+
+- Cada habilidad de carta añade una copia al mazo, encima del mazo de la ronda, cuando empieza la ronda siguiente. Al devolverla (entre rondas) la carta ya no entra en la siguiente.
+- La ayuda de esas habilidades lo dice en pantalla («The card joins your deck from the next round»).

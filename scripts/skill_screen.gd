@@ -170,6 +170,8 @@ func _tooltip_lines(id: String) -> Array:
 	var lines := [skill.title, skill.desc]
 	if id == Skills.ROOT:
 		return lines
+	if skill.effect == "card":
+		lines.append("The card joins your deck from the next round")
 	lines.append("Cost: %d   |   Level: %d" % [skill.cost, skill.level])
 	if player.has_skill(id):
 		var reason: String = player.refund_block_reason(id)

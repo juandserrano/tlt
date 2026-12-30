@@ -163,6 +163,7 @@ func setup_round(round_deck: DeckResource) -> void:
 	_resize_grid()
 	deck = round_deck
 	draw_pile = deck.card_types()
+	draw_pile.append_array(player.unlocked_cards())
 	draw_pile.shuffle()
 	discard_pile.clear()
 	actions_used = 0
