@@ -9,4 +9,5 @@ card_type = 7
 texture = ExtResource("2_w4n0w")
 melee_damage = 1
 is_special = true
+area_radius = 2
 metadata/_custom_type_script = "uid://rhf81l75dhsp"

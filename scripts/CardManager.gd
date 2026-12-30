@@ -140,7 +140,7 @@ func _process(_delta: float) -> void:
 		var ground_hover_pos = get_ground_position_at(hover_position)
 		if ground_hover_pos != null:
 			var coord = hex_grid.world_to_axial(Vector3(ground_hover_pos.x, 0, ground_hover_pos.z))
-			hex_grid.highlight_tiles(coord)
+			hex_grid.highlight_tiles(coord, targeting_mode_card.card_resource.area_radius)
 	
 	update_target_markers()
 
