@@ -276,7 +276,7 @@ Para todas las pruebas automáticas (nuevas, en `tests/`, con el mismo estilo qu
 - **Prueba automática:** tamaño de cada bolsa, enemigos iniciales, nunca dos en una casilla, victoria al vaciar.
 - **A mano:** ganar dos rondas seguidas.
 
-### Paso 6 — Movimiento, daño y foso (M)
+### Paso 6 — Movimiento, daño y foso (M) — ✅ Hecho
 - **Notarás:** caballos, alfiles y reyes corren y pegan distinto; el foso frena (D6).
 - **Depende de:** paso 5.
 - **Archivos:** `resources/enemies/*.tres`, `enemy_resource.gd`, `enemy.gd`, `EnemyManager.gd`, `hex_grid.gd`.
@@ -462,3 +462,11 @@ Cosas que el plan no fijaba. Cámbialas si no te convencen.
 - Los enemigos llegan a un anillo a 12 casillas. Para que ninguno quedara detrás de la mano he movido la cámara 4 unidades hacia el jugador (mismo ángulo).
 - "Round 1 - Enemies to come: 9" bajo la vida: lo que queda en la bolsa.
 - La victoria salta en cuanto no queda nadie; las cartas y el mapa se cambian al pulsar Espacio. La torre recupera toda la vida y desaparecen fosos y nieblas.
+
+### Paso 6
+
+- Velocidad y daño están en `resources/enemies/*.tres`.
+- El foso cuesta dos turnos: en el primero la pieza dice "Shoring!" y no avanza; en el segundo lo repite y la casilla se rellena; en el tercero pasa. (Odin tardaba uno más.)
+- Una pieza rápida avanza hasta el borde del foso y empieza a rellenarlo ese mismo turno.
+- Solo el primer paso puede ser lateral; los siguientes tienen que acercar a la torre.
+- El caballo que esquiva da un solo paso y nunca entra en un foso ni lo rellena.

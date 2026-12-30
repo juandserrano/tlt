@@ -5,6 +5,8 @@
 
 [resource]
 script = ExtResource("2_ubxei")
+moves_per_turn = 2
+attack_damage = 1
 max_health = 2
 mesh = ExtResource("1_3lsmh")
 evade_probability = 0.2

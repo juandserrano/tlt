@@ -5,6 +5,8 @@
 
 [resource]
 script = ExtResource("2_qt3ap")
+moves_per_turn = 2
+attack_damage = 3
 max_health = 4
 mesh = ExtResource("1_h71pa")
 metadata/_custom_type_script = "uid://nswr67dg4ln2"
