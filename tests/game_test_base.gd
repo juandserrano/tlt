@@ -1,0 +1,157 @@
+extends SceneTree
+
+# Shared helpers for the headless tests. Each test extends this file and overrides run_tests().
+# Class names are avoided on purpose: naming one would compile it before the autoloads exist.
+
+const PLAYER_TURN = 2
+const PAWN = 0
+const KNIGHT = 1
+const BISHOP = 2
+const QUEEN = 3
+const KING = 4
+const C_PAWN = 0
+const C_KNIGHT = 1
+const C_BISHOP = 2
+const C_KING = 3
+const C_QUEEN = 4
+const C_HALO = 5
+const C_MOAT = 6
+const C_CANNON = 7
+const C_MINES = 8
+const C_FOG = 9
+
+var game
+var gm
+var cm
+var em
+var tower
+var cam
+var hud
+var grid
+var failures: int = 0
+
+func _initialize() -> void:
+	_start()
+
+func _start() -> void:
+	Engine.time_scale = 5.0
+	# Headless windows are 64x64, which would break every screen position
+	root.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
+	root.content_scale_size = Vector2i(1920, 1080)
+	root.size = Vector2i(1920, 1080)
+	await process_frame
+	await load_game()
+	await run_tests()
+	print("%d failure(s)" % failures)
+	quit(1 if failures else 0)
+
+func run_tests() -> void:
+	pass
+
+func load_game() -> void:
+	game = load("res://scenes/game.tscn").instantiate()
+	root.add_child(game)
+	current_scene = game
+	await process_frame
+	bind_nodes()
+	await wait_for_player_turn()
+	await secs(1.0) # let the opening hand arrive
+
+func bind_nodes() -> void:
+	gm = game.get_node("GameManager")
+	cm = game.get_node("CardManager")
+	em = game.get_node("EnemyManager")
+	tower = game.get_node("PlayerTower")
+	cam = game.get_node("Camera3D")
+	hud = game.get_node("HUD")
+	grid = game.get_node("World/HexGrid")
+
+func check(ok: bool, what: String) -> void:
+	print("PASS  " if ok else "FAIL  ", what)
+	if not ok: failures += 1
+
+func frames(n: int) -> void:
+	for i in n:
+		await process_frame
+
+func secs(s: float) -> void:
+	await create_timer(s).timeout
+
+func wait_for_player_turn() -> void:
+	for i in 100000:
+		if gm.state == PLAYER_TURN: return
+		await process_frame
+	check(false, "control came back to the player")
+
+func press(keycode: int) -> void:
+	for pressed in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = keycode
+		event.physical_keycode = keycode
+		event.pressed = pressed
+		root.push_input(event, true)
+	await process_frame
+
+func end_turn() -> void:
+	await press(KEY_SPACE)
+	await wait_for_player_turn()
+
+func click(pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
+	var motion := InputEventMouseMotion.new()
+	motion.position = pos
+	motion.global_position = pos
+	root.push_input(motion, true)
+	for pressed in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = button
+		event.position = pos
+		event.global_position = pos
+		event.pressed = pressed
+		root.push_input(event, true)
+		await process_frame
+
+# Empties board, hand and fog so each case starts from a known position
+func clear_board() -> void:
+	cm.end_turn()
+	for enemy in em.enemies_in_play:
+		enemy.free()
+	em.enemies_in_play.clear()
+	for card in cm.player_hand.duplicate():
+		cm.remove_card_from_grid(card)
+		card.free()
+	for fog in get_nodes_in_group("fog"):
+		fog.free()
+	for moat_tile in grid.moat_tiles.keys():
+		grid.set_tile_as_moat(moat_tile, false)
+	await frames(3)
+
+func place_enemy(cls: int, q: int, r: int):
+	em.spawn_enemy_of_class(cls)
+	var enemy = em.enemies_in_play.back()
+	await secs(0.8) # the drop animation would override the position
+	enemy.current_tile = Vector2i(q, r)
+	enemy.position = grid.axial_to_world(q, r)
+	await physics_frame
+	await physics_frame
+	return enemy
+
+func give_card(type: int):
+	var slot: int = cm.get_next_available_slot()
+	await cm.draw_card_to_slot(type, slot)
+	await frames(2)
+	return cm.card_grid_slots[slot]["card"]
+
+func in_hand(card) -> bool:
+	return is_instance_valid(card) and cm.player_hand.has(card)
+
+func dead(enemy) -> bool:
+	return not is_instance_valid(enemy) or enemy.current_health <= 0
+
+func click_card(card, button := MOUSE_BUTTON_LEFT) -> void:
+	await click(card.get_global_rect().get_center(), button)
+
+func screen_pos(enemy) -> Vector2:
+	return cam.unproject_position(enemy.global_position + Vector3(0, 0.5, 0))
+
+func click_enemy(enemy) -> void:
+	await click(screen_pos(enemy))

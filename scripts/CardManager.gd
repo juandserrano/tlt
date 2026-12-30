@@ -60,33 +60,75 @@ var targeting_mode_card: Card = null
 var targeting_input_cooldown: int = 0
 var qte_scene = preload("res://scenes/QTEGauge.tscn")
 var is_qte_active: bool = false
+# Last pointer position seen over the board (not over a card)
+var hover_position: Vector2 = Vector2(-1, -1)
+
+@onready var enemy_manager: EnemyManager = get_node("/root/Game/EnemyManager")
+@onready var hex_grid: HexGrid = get_node("/root/Game/World/HexGrid")
+@onready var hud: HUD = get_node("/root/Game/HUD")
+
+# Which enemy each attack card can hit
+const CARD_TARGETS = {
+	CardType.Pawn: EnemyManager.EnemyClass.Pawn,
+	CardType.Knight: EnemyManager.EnemyClass.Knight,
+	CardType.Bishop: EnemyManager.EnemyClass.Bishop,
+	CardType.King: EnemyManager.EnemyClass.King,
+	CardType.Queen: EnemyManager.EnemyClass.Queen,
+}
+
+const TARGET_NAMES = {
+	CardType.Pawn: "pawns",
+	CardType.Knight: "knights",
+	CardType.Bishop: "bishops",
+	CardType.King: "kings",
+	CardType.Queen: "queens",
+}
+
+# Cards only work on the player's turn and while no QTE is running
+func can_act() -> bool:
+	return GameManager.state == GameManager.GameState.PlayerTurn and not is_qte_active
 
 func start_halo_qte(card: Card):
 	is_qte_active = true
+	var resource: CardResource = card.card_resource
+	# The card is spent as soon as the gauge opens, so it cannot open a second one
+	destroy_card_after_use(card)
 	var qte = qte_scene.instantiate()
 	card_container.add_child(qte)
 	qte.global_position = Vector2(card_container.size.x / 2.0, card_container.size.y / 2.0)
 	
-	qte.qte_result.connect(func(success): _on_halo_qte_result(success, card))
+	qte.qte_result.connect(func(success): _on_halo_qte_result(success, resource))
 
-func _on_halo_qte_result(success: bool, card: Card):
+func _on_halo_qte_result(success: bool, resource: CardResource):
 	is_qte_active = false
 	if success:
-		print("Halo QTE Success!")
-		card.card_resource.halo()
+		resource.halo()
 	else:
-		print("Halo QTE Failed!")
 		var player_tower = get_node("/root/Game/PlayerTower")
 		if player_tower:
 			player_tower.damage_player(1)
-	
-	destroy_card_after_use(card)
 
 
 func start_special_targeting(card: Card):
 	targeting_mode_card = card
 	targeting_input_cooldown = 10 # Prevent immediate firing from the same click
-	# Could add visual cursor change here
+
+func cancel_targeting() -> void:
+	targeting_mode_card = null
+	hex_grid.clear_highlights()
+
+func clear_selection() -> void:
+	if currently_selected_card != null:
+		currently_selected_card.deselect()
+		currently_selected_card = null
+	cancel_targeting()
+
+# Nothing stays selected or marked once the turn is over
+func end_turn() -> void:
+	clear_selection()
+	for card in cards_for_discard:
+		card.deselect_for_discard()
+	cards_for_discard.clear()
 
 func _process(_delta: float) -> void:
 	# Decrement cooldown timer
@@ -95,109 +137,120 @@ func _process(_delta: float) -> void:
 	
 	# Visualize targeting (continuous update, not input-based)
 	if targeting_mode_card != null:
-		var ground_hover_pos = get_ground_position_under_mouse()
+		var ground_hover_pos = get_ground_position_at(hover_position)
 		if ground_hover_pos != null:
-			var hex_grid = get_node("/root/Game/World/HexGrid")
-			if hex_grid:
-				var coord = hex_grid.world_to_axial(Vector3(ground_hover_pos.x, 0, ground_hover_pos.z))
-				hex_grid.highlight_tiles(coord)
+			var coord = hex_grid.world_to_axial(Vector3(ground_hover_pos.x, 0, ground_hover_pos.z))
+			hex_grid.highlight_tiles(coord)
+	
+	update_target_markers()
+
+# Marks every enemy the selected card can hit, and the one under the pointer
+func update_target_markers() -> void:
+	var card: Card = currently_selected_card
+	var hovered: Enemy = null
+	if card != null and can_act() and CARD_TARGETS.has(card.card_type):
+		hovered = pick_target(hover_position, card.card_type)
+	for enemy in enemy_manager.enemies_in_play:
+		var marker := Enemy.Marker.NONE
+		if card != null and can_act() and can_target(card.card_type, enemy):
+			marker = Enemy.Marker.HOVERED if enemy == hovered else Enemy.Marker.VALID
+		enemy.set_marker(marker)
 
 # Handle world input (only fires if GUI didn't consume the event)
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion:
+		hover_position = event.position
+		return
+	
 	if not event is InputEventMouseButton:
 		# Handle keyboard inputs
 		if event.is_action_pressed("Execute Discard"):
-			discard_cards()
+			if can_act(): discard_cards()
 			get_viewport().set_input_as_handled()
 		elif event.is_action_pressed("Draw"):
-			draw_cards_to_available_slots()
+			if can_act(): draw_cards_to_available_slots()
 			get_viewport().set_input_as_handled()
 		return
 	
 	# Only process mouse button press events
-	if not event.pressed:
+	if not event.pressed or not can_act():
 		return
 	
 	# Handle targeting mode clicks
 	if targeting_mode_card != null:
 		if event.button_index == MOUSE_BUTTON_LEFT and targeting_input_cooldown == 0:
-			var ground_click_pos = get_ground_position_under_mouse()
+			var ground_click_pos = get_ground_position_at(event.position)
 			if ground_click_pos != null:
-				targeting_mode_card.finish_special_attack(ground_click_pos)
-				var hex_grid = get_node("/root/Game/World/HexGrid")
-				if hex_grid: hex_grid.clear_highlights()
-				destroy_card_after_use(targeting_mode_card)
-				targeting_mode_card = null
+				var card := targeting_mode_card
+				card.finish_special_attack(ground_click_pos)
+				cancel_targeting()
+				destroy_card_after_use(card)
 				get_viewport().set_input_as_handled()
 		elif event.button_index == MOUSE_BUTTON_RIGHT:
-			# Cancel targeting mode
-			targeting_mode_card = null
-			var hex_grid = get_node("/root/Game/World/HexGrid")
-			if hex_grid: hex_grid.clear_highlights()
+			clear_selection()
 			get_viewport().set_input_as_handled()
 	
 	# Handle enemy attack clicks
 	elif currently_selected_card != null:
 		if event.button_index == MOUSE_BUTTON_LEFT:
-			var target_enemy = get_enemy_under_mouse()
-			if target_enemy != null:
-				currently_selected_card.attack_enemy(target_enemy)
-				get_viewport().set_input_as_handled()
+			click_board(event.position)
+			get_viewport().set_input_as_handled()
 
-func get_ground_position_under_mouse():
+# Attacks what is under screen_pos with the selected card, or says why it cannot
+func click_board(screen_pos: Vector2) -> void:
+	var card: Card = currently_selected_card
+	if card == null or not CARD_TARGETS.has(card.card_type): return
+	var target := pick_target(screen_pos, card.card_type)
+	if target != null:
+		card.attack_enemy(target)
+		return
+	var under := get_enemies_at(screen_pos)
+	if under.is_empty(): return
+	var enemy: Enemy = under[0]
+	if enemy_manager.is_hidden(enemy):
+		hud.show_message("Hidden by fog")
+	elif enemy.enemy_class != CARD_TARGETS[card.card_type]:
+		hud.show_message("This card only attacks %s" % TARGET_NAMES[card.card_type])
+	else:
+		hud.show_message("That enemy is already going down")
+
+func can_target(card_type: CardType, enemy: Enemy) -> bool:
+	return CARD_TARGETS.has(card_type) \
+		and enemy.enemy_class == CARD_TARGETS[card_type] \
+		and not enemy.is_doomed() \
+		and not enemy_manager.is_hidden(enemy)
+
+# The nearest enemy under screen_pos that the card can hit, looking past the others
+func pick_target(screen_pos: Vector2, card_type: CardType) -> Enemy:
+	for enemy in get_enemies_at(screen_pos):
+		if can_target(card_type, enemy):
+			return enemy
+	return null
+
+func get_ground_position_at(screen_pos: Vector2):
 	if camera == null: return null
-	var mouse_pos = get_viewport().get_mouse_position()
-	var from = camera.project_ray_origin(mouse_pos)
-	var dir = camera.project_ray_normal(mouse_pos)
+	var from = camera.project_ray_origin(screen_pos)
+	var dir = camera.project_ray_normal(screen_pos)
 	var ground_plane = Plane(Vector3.UP, 0)
 	return ground_plane.intersects_ray(from, dir)
 
-# Returns only the first (closest) enemy hit, or null if no enemy is hit
-func get_enemy_under_mouse() -> Enemy:
-	if camera == null:
-		return null
-	
-	# Get the mouse position in viewport coordinates
-	var mouse_pos = get_viewport().get_mouse_position()
-	
-	# Create a ray from the camera through the mouse position
-	var from = camera.project_ray_origin(mouse_pos)
-	var to = from + camera.project_ray_normal(mouse_pos) * 1000.0 # Ray length of 1000 units
-	
-	# First, check if we hit a fog cloud (Area3D on layer 2)
+# Every enemy whose click box is under screen_pos, nearest first
+func get_enemies_at(screen_pos: Vector2) -> Array[Enemy]:
+	var found: Array[Enemy] = []
+	if camera == null: return found
+	var from = camera.project_ray_origin(screen_pos)
+	var to = from + camera.project_ray_normal(screen_pos) * 1000.0
 	var space_state = camera.get_world_3d().direct_space_state
-	var fog_query = PhysicsRayQueryParameters3D.create(from, to)
-	fog_query.collide_with_areas = true
-	fog_query.collide_with_bodies = false
-	fog_query.collision_mask = 2 # Only check layer 2 (fog clouds)
-	
-	var fog_result = space_state.intersect_ray(fog_query)
-	if not fog_result.is_empty():
-		# Hit a fog cloud, block the click
-		return null
-	
-	# Set up the raycast query for enemies
 	var query = PhysicsRayQueryParameters3D.create(from, to)
-	query.collide_with_areas = false # Only hit physics bodies
-	query.collide_with_bodies = true
-	
-	# Perform the raycast
-	var result = space_state.intersect_ray(query)
-	
-	# Check if we hit something and if it's an enemy
-	if result.is_empty():
-		return null
-	
-	var collider = result.get("collider")
-	
-	# Check if it's an Enemy or if its parent/ancestor is an Enemy
-	# var current_node = collider
-	# while current_node != null:
-	if collider is Enemy:
-		return collider
-		# current_node = current_node.get_parent()
-	
-	return null
+	var excluded: Array[RID] = []
+	while true:
+		query.exclude = excluded
+		var result = space_state.intersect_ray(query)
+		if result.is_empty(): break
+		if result.collider is Enemy:
+			found.append(result.collider)
+		excluded.append(result.rid)
+	return found
 
 func draw_cards_to_available_slots():
 	while true:
@@ -311,9 +364,13 @@ func remove_card_from_grid(card: Card) -> void:
 	
 	player_hand.erase(card)
 
-func destroy_card_after_use(card):
+func destroy_card_after_use(card: Card):
 	remove_card_from_grid(card)
-	currently_selected_card = null
+	cards_for_discard.erase(card)
+	if currently_selected_card == card:
+		currently_selected_card = null
+	if targeting_mode_card == card:
+		cancel_targeting()
 	card.destroy()
 
 # Position all cards in hand to their assigned grid slots
@@ -333,25 +390,18 @@ func discard_cards():
 
 # Handle card selection - ensures only one card is selected at a time
 func select_card_for_play(card: Card) -> void:
-	if card.card_resource.is_autoplay: return
+	if card.card_resource.is_autoplay or card.spent or not can_act(): return
 	# Don't let play cards while discarding
-	if len(cards_for_discard) > 0: return
+	if len(cards_for_discard) > 0:
+		hud.show_message("Discard or unmark your red cards first")
+		return
 	# If clicking the same card, deselect it
 	if currently_selected_card == card:
-		card.deselect()
-		currently_selected_card = null
-		# Cancel cannonball targeting if active
-		if targeting_mode_card == card:
-			targeting_mode_card = null
-			var hex_grid = get_node("/root/Game/World/HexGrid")
-			if hex_grid: hex_grid.clear_highlights()
+		clear_selection()
 		return
 	
-	# Deselect the previously selected card
-	if currently_selected_card != null:
-		currently_selected_card.deselect()
-	
-	# Select the new card
+	# Switching cards drops the previous one, including any cannonball aim
+	clear_selection()
 	card.select_for_play()
 	currently_selected_card = card
 	
@@ -359,17 +409,17 @@ func select_card_for_play(card: Card) -> void:
 		start_special_targeting(card)
 
 func select_card_for_discard(card: Card) -> void:
-	if card.card_resource.is_autoplay: return
+	if card.card_resource.is_autoplay or card.spent or not can_act(): return
 	# Don't let discard while playing cards
-	if currently_selected_card != null: return
+	if currently_selected_card != null:
+		hud.show_message("Deselect your card before discarding")
+		return
 	
 	# If clicking the same card, deselect it
-	for c in cards_for_discard:
-		if c == card:
-			card.deselect_for_discard()
-			cards_for_discard.erase(card)
-			print(cards_for_discard)
-			return
+	if cards_for_discard.has(card):
+		card.deselect_for_discard()
+		cards_for_discard.erase(card)
+		return
 	
 	# Only check max limit when trying to select a new card
 	if len(cards_for_discard) > max_discards - 1: return
@@ -377,4 +427,3 @@ func select_card_for_discard(card: Card) -> void:
 	# Select the new card
 	card.select_for_discard()
 	cards_for_discard.append(card)
-	print(cards_for_discard)

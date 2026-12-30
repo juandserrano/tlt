@@ -20,6 +20,8 @@ var velocity: Vector2
  ########################################
 var is_selected: bool = false
 var is_selected_for_discard: bool = false
+# Used or discarded: still on screen while it burns, but no longer usable
+var spent: bool = false
 var card_type: CardManager.CardType
 const selected_card_offset: Vector2 = Vector2(0, -20)
 var card_damage: int
@@ -47,7 +49,11 @@ func _ready() -> void:
 		card_texture.material = card_texture.material.duplicate()
 
 func destroy() -> void:
-	print("destroying")
+	spent = true
+	stop_animations()
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	special_attack_button.visible = false
+	special_attack_button.disabled = true
 	card_texture.use_parent_material = true
 	if tween_destroy and tween_destroy.is_running():
 		tween_destroy.kill()
@@ -213,6 +219,7 @@ func _on_mouse_exited() -> void:
 		tween_hover.tween_property(self, "scale", Vector2.ONE, 0.55)
 
 func do_special_attack():
+	if spent or not card_manager.can_act(): return
 	if card_type == CardManager.CardType.Cannonball:
 		card_manager.start_special_targeting(self)
 	elif card_type == CardManager.CardType.Halo:
@@ -226,6 +233,7 @@ func finish_special_attack(pos: Vector3):
 	return null
 
 func _on_special_attack_button_pressed():
+	if spent or not card_manager.can_act(): return
 	do_special_attack()
 	if card_type == CardManager.CardType.Landmines or card_type == CardManager.CardType.Moat:
 		card_manager.destroy_card_after_use(self)
@@ -235,44 +243,11 @@ func spawn_arrow(target_enemy: Enemy):
 	var player_tower = get_node("/root/Game/PlayerTower")
 	# Add to the world scene FIRST so it is inside the tree
 	get_node("/root/Game/World").add_child(arrow)
-	
-	if player_tower:
-		# Spawn from roughly the top of the tower
-		arrow.global_position = player_tower.global_position + Vector3(0, 3.5, 0)
-	else:
-		# If tower missing, just remove it or set default pos
-		arrow.queue_free()
-		return
-	
-	arrow.target = target_enemy
-	arrow.damage = card_damage
+	# Spawn from roughly the top of the tower
+	arrow.global_position = player_tower.global_position + Vector3(0, 3.5, 0)
+	arrow.launch(target_enemy, card_damage)
 
 func attack_enemy(enemy: Enemy):
-	match card_type:
-		CardManager.CardType.Pawn:
-			if enemy.enemy_class == EnemyManager.EnemyClass.Pawn:
-				spawn_arrow(enemy)
-				card_manager.destroy_card_after_use(self)
-				print("attack pawn")
-		CardManager.CardType.Knight:
-			if enemy.enemy_class == EnemyManager.EnemyClass.Knight:
-				spawn_arrow(enemy)
-				card_manager.destroy_card_after_use(self)
-				print("attack knight")
-		CardManager.CardType.Bishop:
-			if enemy.enemy_class == EnemyManager.EnemyClass.Bishop:
-				spawn_arrow(enemy)
-				card_manager.destroy_card_after_use(self)
-				print("attack bishop")
-		CardManager.CardType.Queen:
-			if enemy.enemy_class == EnemyManager.EnemyClass.Queen:
-				spawn_arrow(enemy)
-				card_manager.destroy_card_after_use(self)
-				print("attack queen")
-		CardManager.CardType.King:
-			if enemy.enemy_class == EnemyManager.EnemyClass.King:
-				spawn_arrow(enemy)
-				card_manager.destroy_card_after_use(self)
-				print("attack king")
-		_:
-			return
+	if spent or not card_manager.can_target(card_type, enemy): return
+	spawn_arrow(enemy)
+	card_manager.destroy_card_after_use(self)

@@ -70,6 +70,7 @@ func _input(event: InputEvent) -> void:
 	# Leave the event for the QTE gauge, which also listens for Space
 	if card_manager and card_manager.is_qte_active: return
 	if state == GameState.PlayerTurn:
+		card_manager.end_turn()
 		state = GameState.Resolve
 		get_viewport().set_input_as_handled()
 
@@ -81,6 +82,12 @@ func do_enemies_turn():
 	processing_enemies = false
 
 func do_resolve_phase() -> void:
+	# Let arrows and other shots land before anything else moves
+	if not get_tree().get_nodes_in_group("projectiles").is_empty(): return
+	
+	# Existing fog ages before this turn's fog appears
+	get_tree().call_group("fog", "advance_turn")
+	
 	# Handle autoplay cards (like fog)
 	if card_manager:
 		# Iterate backwards so we can safely remove cards while iterating
@@ -88,7 +95,6 @@ func do_resolve_phase() -> void:
 			var card = card_manager.player_hand[i]
 			if card.card_resource.is_autoplay:
 				if card.card_type == CardManager.CardType.Fog:
-					print("fog card played")
 					# Call the new_fog_cloud function
 					card.card_resource.new_fog_cloud()
 					card_manager.destroy_card_after_use(card)
