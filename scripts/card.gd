@@ -246,7 +246,10 @@ func spawn_arrow(target_enemy: Enemy):
 	get_node("/root/Game/World").add_child(arrow)
 	# Spawn from roughly the top of the tower
 	arrow.global_position = player_tower.global_position + Vector3(0, 3.5, 0)
-	arrow.launch(target_enemy, card_damage)
+	var damage: int = card_damage + player_tower.skill_bonus("damage")
+	if target_enemy.enemy_class == EnemyManager.EnemyClass.Knight:
+		damage += player_tower.skill_bonus("knight_damage")
+	arrow.launch(target_enemy, damage)
 
 func attack_enemy(enemy: Enemy):
 	if spent or not card_manager.can_target(card_type, enemy): return

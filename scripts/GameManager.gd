@@ -29,6 +29,7 @@ var spawning_wave: bool = false
 
 @onready var hud: HUD = get_node("../HUD")
 @onready var hex_grid: HexGrid = get_node("../World/HexGrid")
+@onready var skill_screen: SkillScreen = get_node("../SkillScreen")
 
 func _on_enemy_attacked_player(_enemy: Enemy, impact_pos: Vector3, damage: int):
 	player.damage_player(damage)
@@ -63,6 +64,7 @@ func restart() -> void:
 func _process(_delta: float) -> void:
 	hud.set_health(player.current_health, player.max_health)
 	hud.set_xp(player.level, player.xp())
+	hud.set_skill_points(player.skill_points)
 	hud.set_round(round_number, enemy_manager.bag.size())
 	match state:
 		GameState.Spawning:
@@ -80,6 +82,9 @@ func do_spawn_phase():
 	spawning_wave = true
 	await enemy_manager.spawn_round_wave()
 	if state == GameState.PlayerTurn:
+		var healed := player.regenerate()
+		if healed > 0:
+			enemy_manager.show_text(player.global_position + Vector3(0, 3, 0), "+%d" % healed, Color.PALE_GREEN)
 		card_manager.start_player_turn()
 	spawning_wave = false
 
@@ -93,6 +98,8 @@ func win_round() -> void:
 	state = GameState.RoundWon
 	card_manager.end_turn()
 	hud.show_round_complete()
+	if player.skill_points > 0:
+		skill_screen.open()
 
 # New map, deck and enemies; the tower is repaired
 func next_round() -> void:

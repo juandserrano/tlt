@@ -234,6 +234,10 @@ func try_to_move_enemy(enemy: Enemy):
 	#Check if enemy is at striking distance from player
 	if hex_distance(enemy.current_tile, player_tower.current_tile) <= TOWER_REACH:
 		enemy.melee_attack_player()
+		# Spike Walls hurt whoever strikes the tower
+		var spikes := player_tower.skill_bonus("spikes")
+		if spikes > 0 and enemy.current_health > 0:
+			enemy.take_damage(spikes)
 		await get_tree().create_timer(0.1).timeout
 		return
 	

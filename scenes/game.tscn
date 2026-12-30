@@ -12,6 +12,7 @@
 [ext_resource type="Script" uid="uid://daiqnvt8muuy1" path="res://scripts/CardManager.gd" id="10_vtaks"]
 [ext_resource type="PackedScene" path="res://scenes/HUD.tscn" id="11_hud"]
 [ext_resource type="Script" path="res://scripts/debug.gd" id="12_debug"]
+[ext_resource type="Script" path="res://scripts/skill_screen.gd" id="13_skills"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_iywne"]
 render_priority = 0
@@ -131,3 +132,6 @@ mouse_filter = 2
 
 [node name="DebugTools" type="Node" parent="."]
 script = ExtResource("12_debug")
+
+[node name="SkillScreen" type="CanvasLayer" parent="."]
+script = ExtResource("13_skills")

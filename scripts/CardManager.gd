@@ -28,15 +28,16 @@ var draw_pile: Array[int] = []
 #########################################
 var player_hand: Array[Card]
 var cards_for_discard: Array[Card]
-const MAX_ACTIONS: int = 2
+const BASE_ACTIONS: int = 2
+const BASE_DISCARDS: int = 1
+const BASE_HAND: int = 5
 var actions_used: int = 0
-var max_discards: int = 1
 var discards_used: int = 0
 var currently_selected_card: Card = null
 
 # Grid positioning system
 var card_container: Control = null
-var grid_columns: int = 5
+var grid_columns: int = BASE_HAND
 var card_spacing: Vector2 = Vector2(5, 0) # Horizontal spacing between cards
 var grid_start_position: Vector2 = Vector2(0, 0) # Will be calculated based on container
 var card_grid_slots: Array[Dictionary] = [] # {position: Vector2, card: Card, occupied: bool}
@@ -57,6 +58,7 @@ func _ready() -> void:
 	
 	# Initialize the grid
 	initialize_grid()
+	player.skills_changed.connect(_on_skills_changed)
 	
 	setup_round(LevelResource.for_round(1).deck)
 	hud.discard_pile_pressed.connect(_on_discard_pile_pressed)
@@ -71,6 +73,7 @@ var hover_position: Vector2 = Vector2(-1, -1)
 @onready var enemy_manager: EnemyManager = get_node("/root/Game/EnemyManager")
 @onready var hex_grid: HexGrid = get_node("/root/Game/World/HexGrid")
 @onready var hud: HUD = get_node("/root/Game/HUD")
+@onready var player: Player = get_node("/root/Game/PlayerTower")
 
 # Which enemy each attack card can hit
 const CARD_TARGETS = {
@@ -128,12 +131,36 @@ func clear_selection() -> void:
 		currently_selected_card = null
 	cancel_targeting()
 
+func max_actions() -> int:
+	return BASE_ACTIONS + player.skill_bonus("actions")
+
+func max_discards() -> int:
+	return BASE_DISCARDS + player.skill_bonus("discards")
+
+func hand_size() -> int:
+	return BASE_HAND + player.skill_bonus("hand")
+
+# A bigger hand gets its new slot at once. A smaller one waits for the next
+# round, when the hand is taken back.
+func _on_skills_changed() -> void:
+	if hand_size() > card_grid_slots.size():
+		_resize_grid()
+
+# Rebuilds the slots, keeping the cards that are in them
+func _resize_grid() -> void:
+	var held: Array = player_hand.duplicate()
+	grid_columns = hand_size()
+	initialize_grid()
+	for i in held.size():
+		add_card_to_grid(held[i], i)
+
 # Takes the cards back and shuffles a fresh deck
 func setup_round(round_deck: DeckResource) -> void:
 	end_turn()
 	for card in player_hand.duplicate():
 		remove_card_from_grid(card)
 		card.queue_free()
+	_resize_grid()
 	deck = round_deck
 	draw_pile = deck.card_types()
 	draw_pile.shuffle()
@@ -148,7 +175,7 @@ func start_player_turn() -> void:
 
 # Takes one of the turn's actions, or says there are none left
 func try_use_action() -> bool:
-	if actions_used >= MAX_ACTIONS:
+	if actions_used >= max_actions():
 		hud.show_message("No actions left!")
 		return false
 	actions_used += 1
@@ -186,7 +213,7 @@ func _process(_delta: float) -> void:
 			hex_grid.highlight_tiles(coord, targeting_mode_card.card_resource.area_radius)
 	
 	update_target_markers()
-	hud.set_turn_info(MAX_ACTIONS - actions_used, draw_pile.size(), discard_pile.size(),
+	hud.set_turn_info(max_actions() - actions_used, max_actions(), draw_pile.size(), discard_pile.size(),
 		GameManager.state == GameManager.GameState.PlayerTurn)
 
 # Marks every enemy the selected card can hit, and the one under the pointer
@@ -466,8 +493,8 @@ func select_card_for_discard(card: Card) -> void:
 	if actions_used > 0:
 		hud.show_message("You can't discard after playing a card")
 		return
-	if discards_used + cards_for_discard.size() >= max_discards:
-		hud.show_message("Only %d discard per turn" % max_discards)
+	if discards_used + cards_for_discard.size() >= max_discards():
+		hud.show_message("Only %d discard per turn" % max_discards())
 		return
 	
 	# Select the new card
