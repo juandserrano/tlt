@@ -167,8 +167,10 @@ func try_to_move_enemy(enemy: Enemy):
 
 func enemies_move_or_attack():
 	# Optional: Get reference to hex_grid here or at class level if not already available
-	for enemy in enemies_in_play:
-		try_to_move_enemy(enemy)
+	# Iterate a copy: enemies can die while we are awaiting
+	for enemy in enemies_in_play.duplicate():
+		if is_instance_valid(enemy) and enemies_in_play.has(enemy):
+			await try_to_move_enemy(enemy)
 
 
 # Returns all neighboring tiles sorted by distance to target (closest first)
