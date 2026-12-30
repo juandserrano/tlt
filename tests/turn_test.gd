@@ -61,6 +61,10 @@ func _run() -> void:
 	gm = game.get_node("GameManager")
 	card_manager = game.get_node("CardManager")
 	enemy_manager = game.get_node("EnemyManager")
+	# Round 1 only brings 12 enemies. This test is about the turn loop, so the bag
+	# is topped up to keep 3 arriving every turn (round_test.gd covers the bag).
+	for i in 60:
+		enemy_manager.bag.append(0)
 	var spawn_states: Array = []
 	enemy_manager.enemies_container.child_entered_tree.connect(func(_enemy):
 		spawned += 1

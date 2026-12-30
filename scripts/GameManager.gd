@@ -18,7 +18,8 @@ enum GameState {
   Resolve,
   EnemiesTurn,
   Paused,
-  GameOver
+  GameOver,
+  RoundWon
 }
 
 static var state: GameState
@@ -27,6 +28,7 @@ var processing_enemies: bool = false
 var spawning_wave: bool = false
 
 @onready var hud: HUD = get_node("../HUD")
+@onready var hex_grid: HexGrid = get_node("../World/HexGrid")
 
 func _on_enemy_attacked_player(_enemy: Enemy, impact_pos: Vector3, damage: int):
 	player.damage_player(damage)
@@ -59,6 +61,7 @@ func restart() -> void:
 
 func _process(_delta: float) -> void:
 	hud.set_health(player.current_health, player.max_health)
+	hud.set_round(round_number, enemy_manager.bag.size())
 	match state:
 		GameState.Spawning:
 			do_spawn_phase()
@@ -73,13 +76,32 @@ func do_spawn_phase():
 	# Called every frame while Spawning, and the wave takes several frames
 	if spawning_wave: return
 	spawning_wave = true
-	await enemy_manager.spawn_round_wave(round_number)
+	await enemy_manager.spawn_round_wave()
 	if state == GameState.PlayerTurn:
 		card_manager.start_player_turn()
 	spawning_wave = false
 
 func do_player_turn():
 	if card_manager and card_manager.is_qte_active: return
+	# A shot still travelling finishes first
+	if enemy_manager.is_cleared() and get_tree().get_nodes_in_group("projectiles").is_empty():
+		win_round()
+
+func win_round() -> void:
+	state = GameState.RoundWon
+	card_manager.end_turn()
+	hud.show_round_complete()
+
+# New map, deck and enemies; the tower is repaired
+func next_round() -> void:
+	round_number += 1
+	hud.hide_round_complete()
+	get_tree().call_group("fog", "queue_free")
+	hex_grid.new_map()
+	enemy_manager.setup_round(round_number)
+	card_manager.setup_round(enemy_manager.level.deck)
+	player.current_health = player.max_health
+	state = GameState.Spawning
 
 # Uses _input because a clicked card keeps GUI focus and would consume Space
 func _input(event: InputEvent) -> void:
@@ -89,6 +111,9 @@ func _input(event: InputEvent) -> void:
 	if state == GameState.PlayerTurn:
 		card_manager.end_turn()
 		state = GameState.Resolve
+		get_viewport().set_input_as_handled()
+	elif state == GameState.RoundWon:
+		next_round()
 		get_viewport().set_input_as_handled()
 
 func do_enemies_turn():

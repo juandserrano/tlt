@@ -51,6 +51,15 @@ func _tile_material() -> StandardMaterial3D:
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return material
 
+# A different board for a new round
+func new_map() -> void:
+	clear_highlights()
+	moat_tiles.clear()
+	noise.seed = randi()
+	setup_grid()
+	if grass_patch:
+		grass_patch.generate_grass()
+
 func setup_grid():
 	noise.frequency = noise_frequency # Lower = larger "blobs" of color
 	var hex_count = 3 * grid_radius * (grid_radius + 1) + 1
@@ -58,6 +67,7 @@ func setup_grid():
 	multimesh.instance_count = hex_count
 	
 	tile_indices.clear()
+	tiles.clear()
 	var index = 0
 	for q in range(-grid_radius, grid_radius + 1):
 		var r1 = max(-grid_radius, -q - grid_radius)

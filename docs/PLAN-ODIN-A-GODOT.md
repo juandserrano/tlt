@@ -268,7 +268,7 @@ Para todas las pruebas automáticas (nuevas, en `tests/`, con el mismo estilo qu
 - **Prueba automática:** a 0 de vida el juego termina y no acepta Espacio ni cartas; reiniciar deja todo limpio.
 - **A mano:** dejarte matar y reiniciar.
 
-### Paso 5 — Rondas, bolsas y victoria (M)
+### Paso 5 — Rondas, bolsas y victoria (M) — ✅ Hecho
 - **Notarás:** la ronda se gana; la siguiente trae mapa, mazo y enemigos nuevos.
 - **Depende de:** pasos 3 y 4 (D2).
 - **Archivos:** `GameManager.gd`, `EnemyManager.gd`, `hex_grid.gd`, `grass_multimesh.gd`, recurso de niveles.
@@ -454,3 +454,11 @@ Cosas que el plan no fijaba. Cámbialas si no te convencen.
 - Al llegar a 0 se oscurece la pantalla con "GAME OVER" y un botón "Restart" (solo con el ratón, para que Espacio no reinicie sin querer). No hay tecla R.
 - El enemigo que da el último golpe es el último que actúa.
 - La letra Lato se usa solo en la interfaz nueva; las cartas no cambian.
+
+### Paso 5
+
+- Las rondas están en `resources/levels/round_1.tres` a `round_4.tres` (bolsa, enemigos iniciales y mazo), editables en el inspector. De la 5 en adelante se repite la 4.
+- Se ha quitado el mazo provisional.
+- Los enemigos llegan a un anillo a 12 casillas. Para que ninguno quedara detrás de la mano he movido la cámara 4 unidades hacia el jugador (mismo ángulo).
+- "Round 1 - Enemies to come: 9" bajo la vida: lo que queda en la bolsa.
+- La victoria salta en cuanto no queda nadie; las cartas y el mapa se cambian al pulsar Espacio. La torre recupera toda la vida y desaparecen fosos y nieblas.
