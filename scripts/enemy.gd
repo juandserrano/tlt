@@ -72,6 +72,7 @@ func setup_collision_box():
 # Walks tile by tile; the enemy counts as being on the last one at once
 func move_along(path: Array[Vector2i]):
 	current_tile = path.back()
+	Audio.play("move")
 	if move_tween:
 		move_tween.kill()
 	move_tween = create_tween()
@@ -146,6 +147,7 @@ func take_damage(amount: int):
 	if current_health <= 0: return
 	if armor > 0:
 		armor -= 1
+		Audio.play("armor")
 		enemy_manager.show_text(global_position, "BLOCKED", Color.DEEP_SKY_BLUE)
 		_fade_variant_ring()
 		return
@@ -220,6 +222,7 @@ const LASER_HEIGHT := Vector3(0, 1.2, 0)
 
 func start_charging() -> void:
 	is_charging = true
+	Audio.play("charge")
 	# A thin pulsing line warns of the shot
 	charge_beam = make_beam(position + LASER_HEIGHT, LASER_HEIGHT, 0.04, Color(1, 0.15, 0.1, 0.7))
 	charge_beam.top_level = true # its transform is in board coordinates

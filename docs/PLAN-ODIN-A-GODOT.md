@@ -332,7 +332,7 @@ Para todas las pruebas automáticas (nuevas, en `tests/`, con el mismo estilo qu
 - **Prueba automática:** guardar y cargar conserva **todo** (incluido Knightbreaker); cargar no hereda habilidades de la sesión.
 - **A mano:** cerrar en la ronda 3 y continuar.
 
-### Paso 14 — Sonido y música (S)
+### Paso 14 — Sonido y música (S) — ✅ Hecho
 - **Notarás:** música y sonidos; los dos interruptores funcionan.
 - **Depende de:** paso 13 para los interruptores (los sonidos pueden ir antes). Licencias: sección 7.
 - **Archivos:** `resources/sounds/`, nuevo gestor de audio.
@@ -522,3 +522,11 @@ Cosas que el plan no fijaba. Cámbialas si no te convencen.
 - Nombres de ranura: letras, números, espacios, guiones. No se sobrescribe una partida con el mismo nombre. No hay botón para borrar partidas.
 - «Music» y «Sound» silencian cada uno su bus de audio y se recuerdan. La música llega en el paso 14. No se porta la opción MSAA.
 - La pausa (menú y árbol) detiene también los temporizadores del turno enemigo.
+
+### Paso 14
+
+- El gestor es el autoload `Audio` (`scripts/audio.gd`); sustituye al nodo `AudioManager`.
+- Suenan: piezas al moverse y al caer, golpe a la torre, explosión del volátil, elegir o marcar carta, esquiva, coraza, carga y disparo de la reina, niebla y foso. El mismo sonido pedido dos veces en 60 ms suena una vez.
+- Volúmenes: efectos a -10 dB (el galope a 0 dB, está grabado bajo) y música a -14 dB (el 0,2 de Odin). Reactivar la música no la sube.
+- Una de las dos canciones al azar al arrancar, en bucle, también en el menú.
+- Los `.mp3` (16 MB entre los dos) van por Git LFS; los `.wav` van en Git normal, como `falling_impact.wav`.

@@ -482,6 +482,7 @@ func select_card_for_play(card: Card) -> void:
 	
 	# Switching cards drops the previous one, including any cannonball aim
 	clear_selection()
+	Audio.play("select")
 	card.select_for_play()
 	currently_selected_card = card
 	
@@ -510,5 +511,6 @@ func select_card_for_discard(card: Card) -> void:
 		return
 	
 	# Select the new card
+	Audio.play("select")
 	card.select_for_discard()
 	cards_for_discard.append(card)

@@ -3,13 +3,10 @@ class_name GameManager extends Node
 @export_category("Scenes")
 @export var enemy_manager: EnemyManager
 @export var player: Player
-@export var audio_stream_player: AudioStreamPlayer
 @export var particle_manager: ParticleManager
 @export var card_manager: CardManager
 
 var flying_text_scene = preload("res://scenes/FlyingText.tscn")
-
-const sound_falling_impact = preload("res://resources/sounds/falling_impact.wav")
 
 enum GameState {
   MainMenu,
@@ -35,8 +32,7 @@ func _on_enemy_attacked_player(_enemy: Enemy, impact_pos: Vector3, damage: int):
 	player.damage_player(damage)
 	if particle_manager:
 		particle_manager.spawn_explosion(impact_pos)
-	audio_stream_player.stream = sound_falling_impact
-	audio_stream_player.play()
+	Audio.play("impact")
 
 func _ready() -> void:
 	if not particle_manager:
