@@ -3,10 +3,6 @@
 [ext_resource type="Script" uid="uid://dpqnlev6d42u7" path="res://scripts/Halo.gd" id="1_script"]
 [ext_resource type="Shader" uid="uid://dfln12glia80f" path="res://resources/shaders/holy_halo.gdshader" id="2_shader"]
 
-[sub_resource type="CylinderShape3D" id="CylinderShape3D_1"]
-height = 1.0
-radius = 1.0
-
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_halo"]
 render_priority = 0
 shader = ExtResource("2_shader")
@@ -22,11 +18,8 @@ material = SubResource("ShaderMaterial_halo")
 subdivide_width = 32
 subdivide_depth = 32
 
-[node name="Halo" type="Area3D" unique_id=1424659313]
+[node name="Halo" type="Node3D" unique_id=1424659313]
 script = ExtResource("1_script")
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1441083395]
-shape = SubResource("CylinderShape3D_1")
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=643752816]
 mesh = SubResource("PlaneMesh_visual")

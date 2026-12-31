@@ -15,7 +15,8 @@ func _ready() -> void:
 func generate_grass():
 	var total_instances = hex_grid.tiles.size() * grass_count_per_hex
 	multimesh.instance_count = total_instances
-	print(total_instances)
+	grass_instances_by_tile.clear()
+	original_transforms.clear()
 	
 	var i = 0
 	for hex_pos in hex_grid.tiles:

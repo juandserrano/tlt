@@ -40,7 +40,25 @@ func _ready():
 	noise.seed = randi()
 	noise.frequency = noise_frequency # Lower = larger "blobs" of color
 	
+	material_override = _tile_material()
 	setup_grid()
+
+# The tile mesh is regenerated from its .glb on every import, which loses any
+# hand-set material flag, so the material that shows each tile's colour is made here
+func _tile_material() -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.vertex_color_use_as_albedo = true
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return material
+
+# A different board for a new round
+func new_map() -> void:
+	clear_highlights()
+	moat_tiles.clear()
+	noise.seed = randi()
+	setup_grid()
+	if grass_patch:
+		grass_patch.generate_grass()
 
 func setup_grid():
 	noise.frequency = noise_frequency # Lower = larger "blobs" of color
@@ -49,6 +67,7 @@ func setup_grid():
 	multimesh.instance_count = hex_count
 	
 	tile_indices.clear()
+	tiles.clear()
 	var index = 0
 	for q in range(-grid_radius, grid_radius + 1):
 		var r1 = max(-grid_radius, -q - grid_radius)
@@ -112,17 +131,18 @@ func _hex_round(uq: float, ur: float) -> Vector2i:
 	
 	return Vector2i(int(q), int(r))
 
-func highlight_tiles(center_coord: Vector2i):
+# Every tile within 'radius' steps of the centre, the centre included
+func tiles_in_radius(center: Vector2i, radius: int) -> Array[Vector2i]:
+	var found: Array[Vector2i] = []
+	for q in range(-radius, radius + 1):
+		for r in range(maxi(-radius, -q - radius), mini(radius, -q + radius) + 1):
+			found.append(center + Vector2i(q, r))
+	return found
+
+func highlight_tiles(center_coord: Vector2i, radius: int = 1):
 	clear_highlights()
 	
-	var coords_to_highlight = [center_coord]
-	# Add neighbors
-	var neighbors = [
-		Vector2i(1, 0), Vector2i(1, -1), Vector2i(0, -1),
-		Vector2i(-1, 0), Vector2i(-1, 1), Vector2i(0, 1)
-	]
-	for n in neighbors:
-		coords_to_highlight.append(center_coord + n)
+	var coords_to_highlight = tiles_in_radius(center_coord, radius)
 	
 	for coord in coords_to_highlight:
 		if tile_indices.has(coord):

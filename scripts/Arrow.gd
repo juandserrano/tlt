@@ -5,6 +5,14 @@ var damage: int
 var speed: float = 25.0
 @onready var enemy_manager: EnemyManager = $"/root/Game/EnemyManager"
 
+func _ready() -> void:
+	add_to_group("projectiles")
+
+func launch(enemy: Enemy, amount: int) -> void:
+	target = enemy
+	damage = amount
+	enemy.incoming_hits.append(amount)
+
 func _process(delta: float) -> void:
 	if not is_instance_valid(target):
 		queue_free()
@@ -20,17 +28,18 @@ func _process(delta: float) -> void:
 	# Look at the target
 	look_at(target_pos)
 	
-	if distance < 0.5:
-		if is_instance_valid(target) and target.has_method("take_damage"):
-			var enemy: Enemy = target
-			if enemy.enemy_class != EnemyManager.EnemyClass.Knight:
-				enemy.take_damage(damage)
-			else:
-				if randf_range(0, 1) < enemy.evade_probability:
-					enemy_manager.knight_evade(enemy)
-				else:
-					enemy.take_damage(damage)
+	# A long frame must not carry the arrow past its target
+	if distance < maxf(0.5, speed * delta):
+		_hit(target)
 		queue_free()
 		return
 
 	global_position += direction * speed * delta
+
+func _hit(enemy: Enemy) -> void:
+	enemy.incoming_hits.erase(damage)
+	get_tree().call_group("camera", "shake", 0.06)
+	if enemy.enemy_class == EnemyManager.EnemyClass.Knight and randf() < enemy.evade_probability:
+		enemy_manager.knight_evade(enemy)
+	else:
+		enemy.take_damage(damage)

@@ -2,10 +2,6 @@
 
 [ext_resource type="Script" uid="uid://bcp5fuk3lr61u" path="res://scripts/FogCloud.gd" id="1_fogcloud"]
 
-[sub_resource type="CylinderShape3D" id="CylinderShape3D_pxevr"]
-height = 3.0
-radius = 4.5
-
 [sub_resource type="FastNoiseLite" id="FastNoiseLite_pxevr"]
 frequency = 0.0018
 
@@ -19,21 +15,7 @@ density_texture = SubResource("NoiseTexture3D_ysbo8")
 [node name="FogCloud" type="Node3D" unique_id=1087702514]
 script = ExtResource("1_fogcloud")
 
-[node name="Area3D" type="Area3D" parent="." unique_id=807299115]
-collision_layer = 2
-collision_mask = 0
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Area3D" unique_id=1269784587]
-shape = SubResource("CylinderShape3D_pxevr")
-
 [node name="FogVolume" type="FogVolume" parent="." unique_id=1879085268]
 size = Vector3(10, 5, 10)
 shape = 0
 material = SubResource("FogMaterial_pxevr")
-
-[node name="TTLTimer" type="Timer" parent="." unique_id=1097660363]
-wait_time = 20.0
-one_shot = true
-autostart = true
-
-[connection signal="timeout" from="TTLTimer" to="." method="_on_ttl_timer_timeout"]

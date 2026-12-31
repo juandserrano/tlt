@@ -5,6 +5,8 @@ class_name CardResource extends Resource
 @export var melee_damage: int
 @export var is_special: bool = false
 @export var is_autoplay: bool = false
+# Tiles around the target that an area card reaches
+@export var area_radius: int = 0
 
 const HALO_SCENE = preload("res://scenes/Halo.tscn")
 
@@ -22,6 +24,7 @@ func moat():
 		return
 
 	print("Activating Moat...")
+	Audio.play("moat")
 	
 	# Get player position
 	var center_coord = player_tower.current_tile
@@ -47,7 +50,7 @@ func moat():
 		if enemy_on_tile:
 			# Damage enemy
 			print("Moat blocked by enemy at ", target_coord, ". Dealing damage.")
-			enemy_on_tile.take_damage(melee_damage)
+			enemy_on_tile.take_damage(melee_damage + player_tower.skill_bonus("moat_damage"))
 		else:
 			# Turn into moat
 			print("Creating moat at ", target_coord)
@@ -94,8 +97,8 @@ func cannonball(target_pos: Vector3):
 		world.add_child(ball)
 		ball.global_position = player_tower.global_position + Vector3(0, 3.5, 0)
 		ball.target_pos = target_pos
-		ball.damage = melee_damage
-		print("Cannonball fired at ", target_pos)
+		ball.damage = melee_damage + player_tower.skill_bonus("cannonball_damage")
+		ball.radius = area_radius
 		return ball
 	return null
 
@@ -107,14 +110,23 @@ func landmines():
 	var enemy_manager = root.get_node_or_null("Game/EnemyManager")
 	var hex_grid = root.get_node_or_null("Game/World/HexGrid")
 	var particle_manager = root.get_node_or_null("Game/ParticleManager")
+	var damage: int = melee_damage
+	tree.call_group("camera", "shake", 0.35)
+	var player_tower = root.get_node_or_null("Game/PlayerTower")
+	if player_tower:
+		damage += player_tower.skill_bonus("landmine_damage")
 	
 	if not enemy_manager or not hex_grid:
 		print("Missing dependencies for landmines")
 		return
 	
-	print("Triggering landmines...")
+	# Damage first, so ending the turn during the explosions changes nothing.
+	# Iterate a copy: enemies that die leave the list.
+	for enemy in enemy_manager.enemies_in_play.duplicate():
+		if hex_grid.is_dirt(enemy.current_tile):
+			enemy.take_damage(damage)
 	
-	# 1. Spawn explosions on ALL dirt tiles
+	# Explosions on ALL dirt tiles
 	if particle_manager:
 		var dirt_tiles = hex_grid.get_all_dirt_tiles()
 		
@@ -130,16 +142,6 @@ func landmines():
 			# Yield every batch_size iterations
 			if i % batch_size == 0:
 				await tree.process_frame
-	
-	# 2. Damage enemies on dirt tiles
-	var hit_count = 0
-	for enemy in enemy_manager.enemies_in_play:
-		if is_instance_valid(enemy):
-			if hex_grid.is_dirt(enemy.current_tile):
-				enemy.take_damage(melee_damage)
-				hit_count += 1
-	
-	print("Landmines hit ", hit_count, " enemies.")
 
 func new_fog_cloud():
 	var tree = Signals.get_tree()
@@ -157,18 +159,11 @@ func new_fog_cloud():
 		print("Missing world for fog cloud")
 		return
 	
-	# Get all tile coordinates from the hex grid
-	var all_tiles = hex_grid.tile_indices.keys()
-	
-	if all_tiles.size() == 0:
-		print("No tiles available for fog cloud")
-		return
-	
-	# Pick a random tile
-	var random_tile = all_tiles[randi() % all_tiles.size()]
+	# Six possible places, 7 tiles out in each direction
+	var places = [Vector2i(7, 0), Vector2i(-7, 0), Vector2i(0, 7), Vector2i(0, -7), Vector2i(-7, 7), Vector2i(7, -7)]
+	var random_tile = places.pick_random()
+	Audio.play("fog")
 	var world_pos = hex_grid.axial_to_world(random_tile.x, random_tile.y)
-	
-	print("Fog cloud spawned at tile ", random_tile, " (world pos: ", world_pos, ")")
 	
 	# Instantiate fog cloud visual effect at world_pos
 	const FOG_CLOUD_SCENE = preload("res://scenes/FogCloud.tscn")

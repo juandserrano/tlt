@@ -1,4 +1,4 @@
-extends Area3D
+extends Node3D
 
 var damage: int = 0
 var max_radius: float = 30.0 # Approximate hex grid extent
@@ -6,13 +6,14 @@ var fade_radius: float = 20.0
 var expansion_speed: float = 15.0
 var current_radius: float = 1.0
 
-@onready var collision_shape = $CollisionShape3D
 @onready var mesh_instance = $MeshInstance3D
+@onready var enemy_manager: EnemyManager = $"/root/Game/EnemyManager"
+
+# Enemies the wave has already reached
+var hit: Array[Enemy] = []
 
 func _ready():
-	# Connect signal if not already connected via editor
-	if not body_entered.is_connected(_on_body_entered):
-		body_entered.connect(_on_body_entered)
+	add_to_group("projectiles")
 	
 	# Create a unique material for fading and radius control
 	if mesh_instance and mesh_instance.mesh:
@@ -24,9 +25,6 @@ func _ready():
 	# PlaneMesh size is (2,2) -> radius 1 in model space.
 	# We want model radius to be max_radius.
 	mesh_instance.scale = Vector3(max_radius, 1.0, max_radius)
-	
-	# Initial collision size
-	collision_shape.scale = Vector3(0.1, 1.0, 0.1)
 
 func _process(delta):
 	# Expansion
@@ -44,24 +42,21 @@ func _process(delta):
 		if mat:
 			mat.set_shader_parameter("radius", normalized_radius)
 			mat.set_shader_parameter("thickness", normalized_thickness)
-			
-		# Update Collision (Scale to fit)
-		collision_shape.scale = Vector3(current_radius, 1.0, current_radius)
+		
+		_damage_reached_enemies()
 		
 	if current_radius > fade_radius:
 		# Fade out and destroy
 		_fade_and_destroy(delta)
 
-func _on_body_entered(body):
-	if body is Enemy:
-		# Check if we haven't hit this enemy yet? 
-		# Area3D body_entered implies we just touched it.
-		# Since the ring expands, we touch new things.
-		# However, if an enemy moves INTO the ring, they get hit.
-		# We essentially want to damage anything that touches the ring.
-		if body.has_method("take_damage"):
-			body.take_damage(damage)
-			print("Halo hit enemy: ", body.name)
+# Each enemy inside the wave is damaged once
+func _damage_reached_enemies() -> void:
+	# Iterate a copy: enemies that die leave the list
+	for enemy in enemy_manager.enemies_in_play.duplicate():
+		if hit.has(enemy): continue
+		if Vector2(enemy.position.x - position.x, enemy.position.z - position.z).length() <= current_radius:
+			hit.append(enemy)
+			enemy.take_damage(damage)
 
 func _fade_and_destroy(delta):
 	var mat = mesh_instance.material_override

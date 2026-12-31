@@ -10,6 +10,11 @@
 [ext_resource type="Script" uid="uid://dtxb477ydsldy" path="res://scripts/GameManager.gd" id="6_u5sy4"]
 [ext_resource type="Script" uid="uid://d3aeukmw5pr1y" path="res://scripts/ParticleManager.gd" id="9_0tnpc"]
 [ext_resource type="Script" uid="uid://daiqnvt8muuy1" path="res://scripts/CardManager.gd" id="10_vtaks"]
+[ext_resource type="PackedScene" path="res://scenes/HUD.tscn" id="11_hud"]
+[ext_resource type="Script" path="res://scripts/debug.gd" id="12_debug"]
+[ext_resource type="Script" path="res://scripts/skill_screen.gd" id="13_skills"]
+[ext_resource type="Script" path="res://scripts/menu.gd" id="14_menu"]
+[ext_resource type="Shader" path="res://resources/shaders/space_sky.gdshader" id="15_space"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_iywne"]
 render_priority = 0
@@ -27,10 +32,11 @@ size = Vector2(0.005, 0.09)
 transform_format = 1
 mesh = SubResource("QuadMesh_u5sy4")
 
-[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_lnu2h"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_space"]
+shader = ExtResource("15_space")
 
 [sub_resource type="Sky" id="Sky_lbhrr"]
-sky_material = SubResource("ProceduralSkyMaterial_lnu2h")
+sky_material = SubResource("ShaderMaterial_space")
 
 [sub_resource type="Environment" id="Environment_iywne"]
 background_mode = 2
@@ -60,7 +66,7 @@ hex_grid = NodePath("../HexGrid")
 metadata/_custom_type_script = "uid://brplrnxve1ick"
 
 [node name="Camera3D" type="Camera3D" parent="." unique_id=1390325344]
-transform = Transform3D(1, 0, 0, 0, 0.6468431, 0.7626232, 0, -0.7626232, 0.6468431, 0, 15.370468, 12.373375)
+transform = Transform3D(1, 0, 0, 0, 0.6468431, 0.7626232, 0, -0.7626232, 0.6468431, 0, 15.370468, 16.373375)
 current = true
 size = 20.0
 far = 50.0
@@ -79,29 +85,16 @@ shadow_opacity = 0.8
 [node name="PlayerTower" parent="." unique_id=288103671 instance=ExtResource("5_iywne")]
 script = ExtResource("6_gee14")
 
-[node name="EnemyManager" type="Node" parent="." unique_id=297754155 node_paths=PackedStringArray("player_tower", "audio_stream_player")]
+[node name="EnemyManager" type="Node" parent="." unique_id=297754155 node_paths=PackedStringArray("player_tower")]
 script = ExtResource("6_p57ef")
 player_tower = NodePath("../PlayerTower")
-audio_stream_player = NodePath("../AudioManager")
 
-[node name="GameManager" type="Node" parent="." unique_id=923243827 node_paths=PackedStringArray("enemy_manager", "player", "audio_stream_player", "particle_manager", "card_manager")]
+[node name="GameManager" type="Node" parent="." unique_id=923243827 node_paths=PackedStringArray("enemy_manager", "player", "particle_manager", "card_manager")]
 script = ExtResource("6_u5sy4")
 enemy_manager = NodePath("../EnemyManager")
 player = NodePath("../PlayerTower")
-audio_stream_player = NodePath("../AudioManager")
 particle_manager = NodePath("../ParticleManager")
 card_manager = NodePath("../CardManager")
-base_round_time = 8.0
-
-[node name="EnemySpawnTimer" type="Timer" parent="GameManager" unique_id=1065800831]
-wait_time = 20.0
-autostart = true
-
-[node name="RoundTimer" type="Timer" parent="GameManager" unique_id=1985011365]
-wait_time = 5.0
-
-[node name="AudioManager" type="AudioStreamPlayer" parent="." unique_id=1458617067]
-volume_db = -10.339
 
 [node name="ParticleManager" type="Node" parent="." unique_id=750923537]
 script = ExtResource("9_0tnpc")
@@ -133,5 +126,14 @@ grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 2
 
-[connection signal="timeout" from="GameManager/EnemySpawnTimer" to="GameManager" method="_on_enemy_spawn_timer_timeout"]
-[connection signal="timeout" from="GameManager/RoundTimer" to="GameManager" method="_on_round_timer_timeout"]
+[node name="HUD" parent="." instance=ExtResource("11_hud")]
+
+[node name="DebugTools" type="Node" parent="."]
+script = ExtResource("12_debug")
+
+[node name="Menu" type="CanvasLayer" parent="."]
+script = ExtResource("14_menu")
+in_game = true
+
+[node name="SkillScreen" type="CanvasLayer" parent="."]
+script = ExtResource("13_skills")
