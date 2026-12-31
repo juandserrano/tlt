@@ -45,6 +45,12 @@ static func write(save_name: String, data: Dictionary) -> bool:
 	if failed: return false
 	return DirAccess.rename_absolute(temporary, path(save_name)) == OK
 
+# Removes one slot, readable or not
+static func delete(save_name: String) -> bool:
+	if not exists(save_name): return false
+	DirAccess.remove_absolute(path(save_name) + ".tmp")
+	return DirAccess.remove_absolute(path(save_name)) == OK
+
 # {"data": ...} or {"error": "what to tell the player"}
 static func read(save_name: String) -> Dictionary:
 	if not exists(save_name):

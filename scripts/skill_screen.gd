@@ -76,9 +76,6 @@ func close() -> void:
 	if not visible: return
 	visible = false
 	get_tree().paused = false
-	# What was spent on the victory screen is kept even if the player leaves there
-	if GameManager.state == GameManager.GameState.RoundWon:
-		get_node("../GameManager").autosave()
 
 func _input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo: return

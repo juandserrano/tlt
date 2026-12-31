@@ -516,10 +516,10 @@ Cosas que el plan no fijaba. Cámbialas si no te convencen.
 
 - El juego arranca en el menú principal (`scenes/MainMenu.tscn`); la escena `game.tscn` sigue funcionando sola, sin ranura.
 - Cada ranura es un JSON en `user://saves/`. No se leen las partidas de Odin. Una partida dañada, de versión anterior o posterior, o que ya no está, muestra un mensaje; las demás no se tocan.
-- Se guarda solo al ganar una ronda (apuntando a la siguiente), al cerrar el árbol en la pantalla de victoria y al empezar la ronda. Ctrl+S y «Save game» guardan la vida, experiencia y habilidades del momento; cargar (Ctrl+O) empieza esa ronda desde el principio.
+- Se guarda solo al ganar una ronda (apuntando a la siguiente), al aprender o devolver una habilidad en la pantalla de victoria y al empezar la ronda. Durante la ronda, Ctrl+S y «Save game» guardan cómo empezó la ronda (vida, experiencia, nivel, puntos, habilidades y mazo): cargar, «Continue», «Retry round» o salir a mitad de ronda no regalan experiencia, puntos ni curación, y lo gastado a mitad de ronda se deshace. El mensaje de guardado lo dice. Una partida ya escrita a mitad de ronda con el formato actual se carga con los valores que tiene.
 - El primer turno de una ronda no repara vida, para que recargar no cure.
 - Si la torre cae con una ranura activa, el botón pasa a ser «Retry round» y repite la ronda desde el último guardado.
-- Nombres de ranura: letras, números, espacios, guiones. No se sobrescribe una partida con el mismo nombre. No hay botón para borrar partidas.
+- Nombres de ranura: letras, números, espacios, guiones. No se sobrescribe una partida con el mismo nombre. En «Load game» cada ranura tiene «Delete», con una confirmación que la nombra; también sirve para partidas dañadas o de otra versión. Borrar la partida que se está jugando la deja sin ranura, para que el autoguardado no la vuelva a crear.
 - «Music» y «Sound» silencian cada uno su bus de audio y se recuerdan. La música llega en el paso 14. No se porta la opción MSAA.
 - La pausa (menú y árbol) detiene también los temporizadores del turno enemigo.
 
@@ -571,6 +571,6 @@ Lo que sigue faltando o es distinto, y por qué. Lo que no aparece aquí está h
 | Trucos | F1 datos, F2 ronda siguiente, F3 un punto respetando requisitos (no 999 sin requisitos), F4 reiniciar; solo en versión de desarrollo | P ya es descartar |
 | Reiniciar con R | Botón "Restart" o "Retry round" | Evitar reinicios sin querer |
 | Texto "Dodge" | "Dodged!" | Ya se usaba así |
-| Partidas | Formato nuevo; no lee las de Odin; no se pueden borrar desde el menú | Formatos distintos; borrar no estaba en Odin ni en el plan |
+| Partidas | Formato nuevo; no lee las de Odin | Formatos distintos |
 
 Comprobado al final: todos los tests; una partida desde el menú con clics reales (rondas 1 y 2 ganadas, salir y continuar; en las rondas 3, 4 y 5 el programa de prueba cayó tres veces en cada una y las saltó con F2); cerrar la ventana con la X en plena partida, con el árbol y con el menú abiertos; y una exportación de depuración para Windows, que arranca en el menú y se cierra con la X. Dentro de la exportación no se ha jugado.
