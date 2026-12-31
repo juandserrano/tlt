@@ -25,6 +25,8 @@ var processing_enemies: bool = false
 var spawning_wave: bool = false
 # The slide from a won round to the next one
 var transitioning: bool = false
+# What a save made during the round holds: nothing won or spent in it is kept
+var round_start: Dictionary = {}
 const TOWER_LIFT: float = 30.0
 const SLIDE: float = 50.0
 const TRANSITION_STEP: float = 0.4
@@ -53,6 +55,7 @@ func _ready() -> void:
 	player.leveled_up.connect(func(level): hud.show_message("Level %d! +1 skill point" % level))
 	# The other nodes set themselves up first; a loaded save goes on top
 	get_parent().ready.connect(_apply_pending_save, CONNECT_ONE_SHOT)
+	player.skills_changed.connect(_on_skills_changed)
 
 # Nothing moves or can be played once the tower has fallen
 func end_game() -> void:
@@ -87,6 +90,15 @@ func _apply_pending_save() -> void:
 	player.current_health = mini(int(data.health), player.max_health)
 	enemy_manager.setup_round(round_number)
 	card_manager.setup_round(enemy_manager.level.deck)
+	mark_round_start()
+
+func mark_round_start() -> void:
+	round_start = save_data(round_number, player.current_health)
+
+# Skills bought or refunded between rounds are saved at once
+func _on_skills_changed() -> void:
+	if state == GameState.RoundWon:
+		autosave()
 
 func save_data(at_round: int, health: int) -> Dictionary:
 	return {
@@ -95,25 +107,33 @@ func save_data(at_round: int, health: int) -> Dictionary:
 		"xp_hundredths": player.xp_hundredths,
 		"level": player.level,
 		"skill_points": player.skill_points,
-		"skills": player.skills,
+		"skills": player.skills.duplicate(),
 	}
 
-# Between rounds the save already points at the next one. Returns what to say.
+# Between rounds the save already points at the next one, with what was won.
+# During a round it goes back to how the round started.
+func _write_save() -> bool:
+	var data := round_start
+	if state == GameState.RoundWon:
+		data = save_data(round_number + 1, player.max_health)
+	return SaveGame.write(SaveGame.slot, data)
+
+# Saving asked for by the player. Returns what to say.
 func save_now() -> String:
 	if SaveGame.slot == "":
 		return "No save slot: start a game from the menu"
 	if state == GameState.GameOver:
 		return "The tower has fallen: nothing to save"
-	var data := save_data(round_number, player.current_health)
+	if not _write_save():
+		return "Could not save the game"
 	if state == GameState.RoundWon:
-		data = save_data(round_number + 1, player.max_health)
-	return "Game saved" if SaveGame.write(SaveGame.slot, data) else "Could not save the game"
+		return "Game saved - loading starts the next round"
+	return "Game saved - loading returns to the start of this round"
 
 func autosave() -> void:
-	if SaveGame.slot == "": return
-	var text := save_now()
-	if text != "Game saved":
-		hud.show_message(text)
+	if SaveGame.slot == "" or state == GameState.GameOver: return
+	if not _write_save():
+		hud.show_message("Could not save the game")
 
 func _process(_delta: float) -> void:
 	hud.set_health(player.current_health, player.max_health)
@@ -196,6 +216,7 @@ func next_round() -> void:
 	card_manager.setup_round(enemy_manager.level.deck)
 	player.current_health = player.max_health
 	state = GameState.Spawning
+	mark_round_start()
 	autosave()
 
 # Uses _input because a clicked card keeps GUI focus and would consume Space

@@ -7,12 +7,14 @@ const FONT = preload("res://resources/fonts/Lato-Regular.ttf")
 # True for the copy inside the game scene
 @export var in_game: bool = false
 
-# "root", "new" or "load"
+# "root", "new", "load" or "delete"
 var page: String = "root"
 var background: ColorRect
 var column: VBoxContainer
 var message: Label
 var name_field: LineEdit
+# The slot the "delete" page asks about
+var doomed: String = ""
 
 func _ready() -> void:
 	layer = 20
@@ -71,6 +73,7 @@ func show_page(which: String) -> void:
 		"root": _root_page()
 		"new": _new_page()
 		"load": _load_page()
+		"delete": _delete_page()
 	message = _label("", 26, Color(1, 0.6, 0.4))
 	if page == "root" and not in_game:
 		var broken := SaveGame.list().filter(func(e): return e.has("error")).size()
@@ -93,7 +96,7 @@ func _root_page() -> void:
 		_button("Main menu", to_main_menu)
 	_button("Quit", func(): get_tree().quit())
 	if in_game:
-		_label("The game saves itself between rounds. Loading restarts the saved round.\nH: enemy health   |   K: skills   |   Wheel: zoom", 20, Color.LIGHT_GRAY)
+		_label("The game saves itself between rounds. Loading returns to the start of the round.\nH: enemy health   |   K: skills   |   Wheel: zoom", 20, Color.LIGHT_GRAY)
 
 func _new_page() -> void:
 	_label("Name of your save", 28, Color.WHITE)
@@ -115,7 +118,7 @@ func _load_page() -> void:
 	else:
 		var scroll := ScrollContainer.new()
 		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-		scroll.custom_minimum_size = Vector2(640, minf(saves.size() * 62.0, 372.0))
+		scroll.custom_minimum_size = Vector2(680, minf(saves.size() * 62.0, 372.0))
 		column.add_child(scroll)
 		var rows := VBoxContainer.new()
 		rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -125,8 +128,34 @@ func _load_page() -> void:
 			var text: String = "%s  -  cannot be loaded" % entry.name
 			if entry.has("data"):
 				text = "%s  -  round %d, level %d" % [entry.name, entry.data.round, entry.data.level]
-			_button(text, load_slot.bind(entry.name), rows)
+			var row := HBoxContainer.new()
+			row.alignment = BoxContainer.ALIGNMENT_CENTER
+			row.add_theme_constant_override("separation", 10)
+			rows.add_child(row)
+			_button(text, load_slot.bind(entry.name), row)
+			_button("Delete", ask_delete.bind(entry.name), row).custom_minimum_size.x = 130
 	_button("Back", func(): show_page("root"))
+
+func _delete_page() -> void:
+	_label("Delete the save \"%s\"?" % doomed, 36, Color.WHITE)
+	_label("This cannot be undone.", 26, Color.LIGHT_GRAY)
+	if doomed == SaveGame.slot:
+		_label("It is the game you are playing, which will no longer be saved.", 26, Color.LIGHT_GRAY)
+	_button("Delete save", delete_slot)
+	_button("Cancel", func(): show_page("load"))
+
+func ask_delete(save_name: String) -> void:
+	doomed = save_name
+	show_page("delete")
+
+func delete_slot() -> void:
+	var deleted := SaveGame.delete(doomed)
+	# Or the next autosave would bring it back
+	if deleted and doomed == SaveGame.slot:
+		SaveGame.slot = ""
+	show_page("load")
+	if not deleted:
+		message.text = "Could not delete \"%s\"" % doomed
 
 func _label(text: String, size: int, color: Color) -> Label:
 	var label := Label.new()
@@ -217,6 +246,8 @@ func _input(event: InputEvent) -> void:
 		save()
 	elif loading:
 		reload()
+	elif visible and page == "delete":
+		show_page("load")
 	elif visible and page != "root":
 		show_page("root")
 	elif visible:
