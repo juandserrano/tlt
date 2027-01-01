@@ -40,16 +40,7 @@ func _ready():
 	noise.seed = randi()
 	noise.frequency = noise_frequency # Lower = larger "blobs" of color
 	
-	material_override = _tile_material()
 	setup_grid()
-
-# The tile mesh is regenerated from its .glb on every import, which loses any
-# hand-set material flag, so the material that shows each tile's colour is made here
-func _tile_material() -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.vertex_color_use_as_albedo = true
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	return material
 
 # A different board for a new round
 func new_map() -> void:

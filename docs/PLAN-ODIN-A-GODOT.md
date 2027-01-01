@@ -237,7 +237,7 @@ Para todas las pruebas automáticas (nuevas, en `tests/`, con el mismo estilo qu
 
 - Sin ventana, Godot lee el ratón real del sistema, así que no sirve para simular clics sobre enemigos. En el paso 1, separar "qué hay en este punto de la pantalla" para que la prueba pueda dar el punto.
 - La ventana sin pantalla mide 64×64: la prueba debe fijar 1920×1080.
-- Godot 4.7 reescribe archivos `.import` al importar el proyecto (es 4.6): no incluir esos cambios en los pull requests.
+- El proyecto usa Godot 4.7.
 
 ### Paso 1 — Cartas de ataque fiables (M) — ✅ Hecho
 - **Notarás:** toda carta que no dispara te dice por qué; los objetivos válidos se ven; no se puede jugar fuera de tu turno.
@@ -437,7 +437,7 @@ Cosas que el plan no fijaba. Cámbialas si no te convencen.
 - El daño del cañón a la torre es 1, aunque el daño de la carta cambie.
 - Las minas hacen el daño al instante; las explosiones son solo visuales.
 - El halo daña a cada enemigo cuando el anillo llega a él, una sola vez.
-- El material de las casillas se crea desde código (`hex_grid.gd`). Antes dependía de un cambio a mano en `dirt_tile.tres`, que Godot regenera desde `basic_ground_tile2.glb` al reimportar (4.7 lo hace al abrir el proyecto) y el tablero quedaba todo marrón. El archivo seguirá apareciendo como modificado al usar 4.7: no hace falta subirlo.
+- El color de cada casilla lo muestra el material de `dirt_tile.tres` (`vertex_color_use_as_albedo`). El archivo se mantiene a mano: `basic_ground_tile2.glb` ya no lo sobrescribe al importar (antes lo hacía con su material marrón y el tablero quedaba entero de ese color).
 
 ### Paso 3
 
